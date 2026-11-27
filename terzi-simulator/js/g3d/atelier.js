@@ -24,7 +24,7 @@
     const wallM = new THREE.MeshStandardMaterial({ color: '#d8cbb5', roughness: 0.95 });
     const wallM2 = new THREE.MeshStandardMaterial({ color: '#3f5a4f', roughness: 0.9 });
     const woodM = (A.woodM = new THREE.MeshStandardMaterial({ map: G.tex('plywood_c.jpg', { repeat: 1.5 }), normalMap: G.tex('plywood_n.jpg', { repeat: 1.5, srgb: false }), roughness: 0.6 }));
-    const darkWoodM = new THREE.MeshStandardMaterial({ map: G.tex('cherry_c.jpg', { repeat: 1.5 }), normalMap: G.tex('cherry_n.jpg', { repeat: 1.5, srgb: false }), roughness: 0.45 });
+    const darkWoodM = (A.darkWoodM = new THREE.MeshStandardMaterial({ map: G.tex('cherry_c.jpg', { repeat: 1.5 }), normalMap: G.tex('cherry_n.jpg', { repeat: 1.5, srgb: false }), roughness: 0.45 }));
     const metalM = new THREE.MeshStandardMaterial({ color: '#9aa1a8', metalness: 0.9, roughness: 0.32 });
     const blackM = new THREE.MeshStandardMaterial({ color: '#1e1e1e', roughness: 0.6 });
     // zemin ve duvarlar
@@ -59,7 +59,7 @@
     const chair = new THREE.Group();
     chair.add(box(42, 4, 40, darkWoodM, 0, 46, 0, { r: 1 }), box(42, 40, 3, darkWoodM, 0, 70, -19, { r: 1 }));
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => chair.add(box(3, 44, 3, darkWoodM, sx * 18, 22, sz * 17)));
-    chair.position.set(S.x, 0, S.z + 75); chair.rotation.y = Math.PI; root.add(chair);
+    chair.position.set(S.x, 0, S.z + 75); chair.rotation.y = Math.PI; root.add(chair); A.chair = chair;
     // pedal
     const ped = new THREE.Group(); ped.add(box(14, 3, 22, blackM, 0, 2, 0, { r: 1 })); const pedTop = box(12, 1.2, 15, new THREE.MeshStandardMaterial({ color: '#2b2b2b', roughness: 0.4 }), 0, 4.2, 2, { r: 0.5 }); pedTop.rotation.x = -0.12; ped.add(pedTop);
     ped.position.set(S.x + 15, 0, S.z + 55); root.add(ped); A.pedal = pedTop;
@@ -108,6 +108,45 @@
     torso.scale.z = 0.72; torso.position.y = 100; dress.add(torso, cyl(1.2, 1.2, 100, metalM, 0, 50, 0), cyl(18, 22, 3, darkWoodM, 0, 1.5, 0, 32));
     dress.traverse((o) => { o.castShadow = true; }); dress.position.set(-440, 0, -390); root.add(dress); A.dressForm = dress;
     root.traverse((o) => { if (o.isMesh && o.castShadow === undefined) o.castShadow = true; });
+    A.loadProps(scene);
+  };
+
+  // Quaternius "Ultimate House Interior" (CC0) mobilyaları
+  A.PROPS = [
+    // [dosya, hedef yükseklik cm, x, z, dönüş (rad)]
+    ['Couch_Medium1', 85, -440, 260, Math.PI / 2],
+    ['Carpet_1', 2, -400, 260, Math.PI / 2, 220],
+    ['Light_Floor1', 165, -455, 380, 0],
+    ['Houseplant_3', 120, 440, -400, 0],
+    ['Houseplant_1', 85, -460, 400, 0],
+    ['Houseplant_5', 60, 130, -420, 0],
+    ['Curtains_Double', 235, -492, 60, Math.PI / 2],
+    ['Window_Large1', 160, -497, 60, Math.PI / 2],
+    ['Door_1', 215, 497, 300, -Math.PI / 2],
+    ['Stool', 62, 140, 85, 0.4],
+    ['Drawer_1', 80, 470, 40, -Math.PI / 2],
+    ['Bookshelf', 190, -400, -425, 0],
+  ];
+  A.loadProps = (scene) => {
+    if (!window.THREE || !THREE.FBXLoader) return;
+    const loader = new THREE.FBXLoader(); const G = T.G3;
+    const woodish = (c) => { const h = {}; c.getHSL(h); return h.h > 0.02 && h.h < 0.13 && h.s > 0.2 && h.l < 0.6; };
+    const items = A.PROPS.slice(); if (T.Atelier.SEW) items.push(['Chair_1', 92, A.SEW.x + 5, A.SEW.z + 62, Math.PI]);
+    items.forEach(([f, hgt, x, z, ry, width]) => {
+      loader.load('assets/models/furn/' + f + '.fbx', (obj) => {
+        obj.traverse((o) => {
+          if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true;
+          const fix = (m) => { const c = m.color ? m.color.clone() : new THREE.Color('#888'); if (woodish(c)) return A.darkWoodM; return new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, side: THREE.DoubleSide }); };
+          o.material = Array.isArray(o.material) ? o.material.map(fix) : fix(o.material);
+        });
+        const bb = new THREE.Box3().setFromObject(obj); const sz = bb.getSize(new THREE.Vector3());
+        const k = width ? width / Math.max(sz.x, sz.z) : hgt / Math.max(0.001, sz.y); obj.scale.multiplyScalar(k);
+        const bb2 = new THREE.Box3().setFromObject(obj); const ctr = bb2.getCenter(new THREE.Vector3());
+        const g = new THREE.Group(); obj.position.sub(new THREE.Vector3(ctr.x, bb2.min.y, ctr.z)); g.add(obj); g.position.set(x, 0, z); g.rotation.y = ry || 0;
+        if (f === 'Window_Large1' || f === 'Curtains_Double') g.position.y = f === 'Window_Large1' ? 95 : 15;
+        scene.add(g); if (f === 'Chair_1' && A.chair) A.chair.visible = false; G.dirty = true;
+      }, undefined, (e) => console.warn('prop', f, e));
+    });
   };
 
   // İstasyon kamera önayarları
@@ -118,6 +157,6 @@
   };
   A.showHome = (wrap) => {
     const G = T.G3; G.attach(wrap); const v = A.VIEWS.home(); G.view(v.pos, v.target, 1200, v.fov);
-    let t = 0; G.frameFns.add((dt) => { if (G.tween) return false; t += dt; const r = 560, a = -0.15 + Math.sin(t * 0.05) * 0.25; G.camera.position.set(40 + Math.sin(a) * r, 250, -80 + Math.cos(a) * r); G.camera.lookAt(G.target); return true; });
+    let t = 0, acc = 0; G.frameFns.add((dt) => { if (G.tween) return false; t += dt; acc += dt; if (acc < 0.08) return false; acc = 0; const r = 560, a = -0.15 + Math.sin(t * 0.05) * 0.25; G.camera.position.set(40 + Math.sin(a) * r, 250, -80 + Math.cos(a) * r); G.camera.lookAt(G.target); return true; });
   };
 })();

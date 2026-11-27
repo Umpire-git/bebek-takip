@@ -54,7 +54,7 @@
     };
     if (use3d) {
       const G = T.G3, A = T.Atelier; G.attach(L.canvasWrap); board.cv.style.pointerEvents = 'none';
-      body3 = T.Body3D.build(B, {}); body3.position.set(A.FIT.x, 8, A.FIT.z); G.scene.add(body3); G.onCleanup(() => G.scene.remove(body3));
+      body3 = (T.Human && T.Human.ready && T.Human.build(B, { top: isTop })) || T.Body3D.build(B, {}); B._sec = body3.userData.section || null; B._rad = body3.userData.radius || null; G.onCleanup(() => { B._sec = null; B._rad = null; }); body3.position.set(A.FIT.x, 8, A.FIT.z); G.scene.add(body3); G.onCleanup(() => G.scene.remove(body3));
       const cy = 8 + (isTop ? B.bustH : B.hipH); let az = 0, dist = isTop ? 150 : 200;
       const place = (ms) => G.view([A.FIT.x + Math.sin(az) * dist, cy + 15, A.FIT.z + Math.cos(az) * dist], [A.FIT.x, cy, A.FIT.z], ms, 36);
       place(900);

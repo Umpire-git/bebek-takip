@@ -7,6 +7,7 @@
 
   // Kesit: yükseklik h'de yarım genişlik ve ön/arka derinlik
   BD.section = (B, h) => {
+    if (B._sec) { const r = B._sec(h); if (r) return r; }
     let hw = B.halfW(h), dF = B.depth(h), dB = B.depth(h) * 0.95;
     const bt = Math.exp(-Math.pow((h - (B.hipH + 1)) / 7, 2)); dB += 3 * bt;
     const sw = Math.exp(-Math.pow((h - B.waistH) / 6, 2)); dB -= 1.2 * sw;
@@ -19,7 +20,8 @@
     }
     return { hw, dF, dB };
   };
-  BD.ringPoint = (sec, t, scale = 1) => new THREE.Vector3(Math.cos(t) * sec.hw * scale, 0, Math.sin(t) * (Math.sin(t) >= 0 ? sec.dF : sec.dB) * scale);
+  BD.surf = (B, h, t, scale = 1, add = 0) => { if (B._rad) { const r = B._rad(h, t); const sec = BD.section(B, h); if (r) return new THREE.Vector3(Math.cos(t) * (r * scale + add), 0, (sec.cz || 0) + Math.sin(t) * (r * scale + add)); } const p = BD.ringPoint(BD.section(B, h), t, scale); if (add) { const d = Math.hypot(p.x, p.z); } return p; };
+  BD.ringPoint = (sec, t, scale = 1) => new THREE.Vector3(Math.cos(t) * sec.hw * scale, 0, (sec.cz || 0) + Math.sin(t) * (Math.sin(t) >= 0 ? sec.dF : sec.dB) * scale);
 
   // Genel süpürme (tüp) geometrisi: noktalar ve yarıçaplar
   const sweep = (pts, radii, seg = 20, zScale = 1) => {
@@ -101,7 +103,7 @@
       const a = j / N * Math.PI * 2; let sec = BD.section(B, h);
       if (neck) { const r = B.neckCirc(h) / (2 * Math.PI); sec = { hw: r * 1.05, dF: r, dB: r }; }
       const sc = 1.012 + loose * 0.09 - tight * 0.03;
-      const p = BD.ringPoint(sec, a, sc);
+      const p = neck ? BD.ringPoint(sec, a, sc) : BD.surf(B, h, a, sc, 0.3);
       const sag = loose * 10 * Math.max(0, -Math.sin(a)); // arkada sarkma
       if (prev) circ += p.distanceTo(prev); prev = p;
       pos.push(p.x, h - width / 2 - sag, p.z, p.x, h + width / 2 - sag, p.z); uv.push(circ / 100, 0, circ / 100, 1);
@@ -125,7 +127,7 @@
   BD.cloth = (B, rings, { N = 64, mat, frontShorten = 0, iters = 14, steps = 140 } = {}) => {
     const R = rings.length; const P = [], Pp = [], rest = [];
     rings.forEach((r, i) => { const sec = BD.section(B, Math.max(r.h, B.crotchH)); const kr = r.C / (2 * Math.PI); const avg = (sec.hw + (sec.dF + sec.dB) / 2) / 2;
-      for (let j = 0; j < N; j++) { const a = j / N * Math.PI * 2; const sc = Math.max(1.02, kr / Math.max(1, avg)); const p = BD.ringPoint(sec, a, sc * (1 + (i ? (Math.random() - 0.5) * 0.04 : 0))); p.y = r.h; P.push(p); Pp.push(p.clone()); } });
+      for (let j = 0; j < N; j++) { const a = j / N * Math.PI * 2; const sc = Math.max(1.02, kr / Math.max(1, avg)); const p = BD.surf(B, Math.max(r.h, B.crotchH), a, sc * (1 + (i ? (Math.random() - 0.5) * 0.04 : 0)), 0.4); p.y = r.h; P.push(p); Pp.push(p.clone()); } });
     const cons = [];
     const add = (a, b, L, k = 1, type = 0) => cons.push([a, b, L, k, type]);
     for (let i = 0; i < R; i++) {
@@ -138,9 +140,12 @@
     }
     const pinned = (i) => i < N;
     const collide = (p) => {
-      if (p.y > B.crotchH + 2) {
-        const sec = BD.section(B, p.y); const a = Math.atan2(p.z / (p.z >= 0 ? sec.dF : sec.dB), p.x / sec.hw);
-        const surf = BD.ringPoint(sec, a, 1.025); const rr = Math.hypot(p.x / sec.hw, p.z / (p.z >= 0 ? sec.dF : sec.dB));
+      if (B._rad && B._rad(p.y, 0)) {
+        const sec = BD.section(B, p.y); const zz = p.z - (sec.cz || 0); const a = Math.atan2(zz, p.x); const r = B._rad(p.y, a); const d = Math.hypot(p.x, zz);
+        if (r && d < r + 1.0) { const k = (r + 1.0) / Math.max(0.01, d); p.x *= k; p.z = (sec.cz || 0) + zz * k; }
+      } else if (p.y > B.crotchH + 2) {
+        const sec = BD.section(B, p.y); const zz = p.z - (sec.cz || 0); const a = Math.atan2(zz / (zz >= 0 ? sec.dF : sec.dB), p.x / sec.hw);
+        const surf = BD.ringPoint(sec, a, 1.025); const rr = Math.hypot(p.x / sec.hw, zz / (zz >= 0 ? sec.dF : sec.dB));
         if (rr < 1.025) { p.x = surf.x; p.z = surf.z; }
       } else { // bacaklar arası: iki silindir
         [-1, 1].forEach((sg) => { const cx = sg * B.halfW(B.hipH) * 0.5; const r = B.halfW(B.hipH) * 0.5 + 0.4; const dx = p.x - cx, dz = p.z; const d = Math.hypot(dx, dz); if (d < r) { p.x = cx + dx / d * r; p.z = dz / d * r; } });
@@ -163,7 +168,7 @@
     for (let i = 0; i < R; i++) for (let j = 0; j <= N; j++) {
       const p = P[i * N + (j % N)]; pos.push(p.x, p.y, p.z); uv.push(j / N * rings[0].C / 100, -(rings[0].h - rings[i].h) / 100);
       const q = P[i * N + ((j + 1) % N)]; const st = p.distanceTo(q) / (rings[i].C / N);
-      const red = T.clamp((st - 1.02) * 12, 0, 1); col.push(1, 1 - red * 0.55, 1 - red * 0.6);
+      const red = T.clamp((st - 1.03) * 10, 0, 1); col.push(1, 1 - red * 0.3, 1 - red * 0.34);
     }
     for (let i = 0; i < R - 1; i++) for (let j = 0; j < N; j++) { const a = i * (N + 1) + j, b = a + N + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
