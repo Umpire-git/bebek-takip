@@ -68,7 +68,7 @@
       })).catch((e) => console.warn('hdr', e));
     } catch (e) { console.warn(e); }
     if (T.Atelier) T.Atelier.build(G.scene);
-    if (T.Human) T.Human.load().then(() => { G.dirty = true; });
+    if (T.MH) T.MH.load().then(() => { G.dirty = true; });
     let last = performance.now();
     const loop = (t) => {
       requestAnimationFrame(loop);

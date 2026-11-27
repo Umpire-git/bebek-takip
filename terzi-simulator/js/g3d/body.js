@@ -126,8 +126,9 @@
   // rings: [{h, C (hedef çevre)}] yukarıdan aşağı; pin: üst halka vücuda sabit
   BD.cloth = (B, rings, { N = 64, mat, frontShorten = 0, iters = 14, steps = 140 } = {}) => {
     const R = rings.length; const P = [], Pp = [], rest = [];
-    rings.forEach((r, i) => { const sec = BD.section(B, Math.max(r.h, B.crotchH)); const kr = r.C / (2 * Math.PI); const avg = (sec.hw + (sec.dF + sec.dB) / 2) / 2;
-      for (let j = 0; j < N; j++) { const a = j / N * Math.PI * 2; const sc = Math.max(1.02, kr / Math.max(1, avg)); const p = BD.surf(B, Math.max(r.h, B.crotchH), a, sc * (1 + (i ? (Math.random() - 0.5) * 0.04 : 0)), 0.4); p.y = r.h; P.push(p); Pp.push(p.clone()); } });
+    const perimAt = (h) => { let sm = 0, pv = null; for (let k = 0; k <= 64; k++) { const q = BD.surf(B, h, k / 64 * Math.PI * 2, 1, 0); if (pv) sm += Math.hypot(q.x - pv.x, q.z - pv.z); pv = q; } return sm; };
+    rings.forEach((r, i) => { const sec = BD.section(B, Math.max(r.h, B.crotchH)); const kr = r.C / (2 * Math.PI); const avg = B._rad ? perimAt(Math.max(r.h, B.crotchH)) / (2 * Math.PI) : (sec.hw + (sec.dF + sec.dB) / 2) / 2;
+      for (let j = 0; j < N; j++) { const a = j / N * Math.PI * 2; const sc = Math.max(B._rad ? 1.0 : 1.02, kr / Math.max(1, avg)); const p = BD.surf(B, Math.max(r.h, B.crotchH), a, sc * (1 + (i ? (Math.random() - 0.5) * 0.03 : 0)), 0.5); p.y = r.h; P.push(p); Pp.push(p.clone()); } });
     const cons = [];
     const add = (a, b, L, k = 1, type = 0) => cons.push([a, b, L, k, type]);
     for (let i = 0; i < R; i++) {
@@ -176,6 +177,7 @@
     const mesh = new THREE.Mesh(geo, m); mesh.castShadow = true; mesh.receiveShadow = true;
     const strain = []; for (let i = 0; i < R; i++) { let mx = 0; for (let j = 0; j < N; j++) { const p = P[i * N + j], q = P[i * N + (j + 1) % N]; mx = Math.max(mx, p.distanceTo(q) / (rings[i].C / N)); } strain.push(mx); }
     mesh.userData.strain = strain;
+    mesh.userData.topRing = P.slice(0, N).map((p) => p.clone()); mesh.userData.botRing = P.slice((R - 1) * N).map((p) => p.clone());
     return mesh;
   };
 })();

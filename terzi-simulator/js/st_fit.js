@@ -32,29 +32,28 @@
     const rebuild3 = () => {
       if (!use3d) return; if (garment3) { body3.remove(garment3); garment3.traverse((o) => { o.geometry && o.geometry.dispose(); }); }
       const zb = (id) => zones.find((z) => z.id === id); const gz = (id, d) => { const z = zb(id); return z ? z.g + (showFix ? fixDelta(z) : 0) : d; };
-      const mat = T.G3.fabricMat(job.kumas || 'pamuk', 1); const rings = [];
-      garment3 = new THREE.Group();
-      if (!isTop) {
-        const lenZ = zb('boy'); const len = lenZ ? gz('boy', 55) : 55; const wG = gz('bel', B.s.bel + 1.5), hG = gz('basen', B.s.basen + 4);
-        const lastik = job.gid === 'lastikEtek';
-        for (let h = B.waistH + 1.5; h >= B.waistH - len - 0.01; h -= 2) {
-          let C; if (lastik) C = h > B.waistH - 0.6 ? wG : hG; else if (h >= B.hipH) { const t = (B.waistH - h) / Math.max(1, B.waistH - B.hipH); C = T.lerp(wG, hG, Math.sin(T.clamp(t, 0, 1) * Math.PI / 2)); } else C = hG;
-          rings.push({ h, C });
+      const stOf = (id) => { const z = zb(id); if (!z) return 'ok'; return showFix ? zoneStatus(Object.assign({}, z, { g: z.g + fixDelta(z), ok: z.ok || (z.diag === 'cekme') })) : z.status; };
+      const mat = T.G3.fabricMat(job.kumas || 'pamuk', 1);
+      if (body3.userData.mh && T.Garment3D) {
+        if (!isTop) {
+          const lenZ = zb('boy'); const len = lenZ ? gz('boy', 55) : 55; const lastik = job.gid === 'lastikEtek';
+          const karin = zb('karin'); const fs = karin && stOf('karin') !== 'ok' ? 0.06 : 0;
+          garment3 = T.Garment3D.skirt(body3, B, { wG: gz('bel', B.s.bel + 1.5), hG: gz('basen', B.s.basen + 4), len, lastik, frontShorten: fs, st: { bel: stOf('bel'), basen: stOf('basen') }, mat });
+        } else {
+          garment3 = T.Garment3D.top(body3, B, { bG: gz('gogus', B.s.gogus + 10), wG: gz('bel', B.s.bel + 6), hemY: B.waistH - 5, st: { gogus: stOf('gogus'), bel: stOf('bel'), omuz: stOf('omuzD') }, mat });
         }
-        const karin = zb('karin'); const fs = karin && !karin.ok && !(showFix && karin.diag === 'cekme') ? 0.06 : 0;
-        garment3.add(T.Body3D.cloth(B, rings, { mat, frontShorten: fs, N: lastik ? 80 : 96 }));
       } else {
-        const bG = gz('gogus', B.s.gogus + 10), wG = gz('bel', B.s.bel + 6);
-        for (let h = B.armpitH + 1; h >= B.waistH - 4; h -= 2) { const C = h >= B.bustH ? bG * 0.97 : T.lerp(wG, bG, T.clamp((h - B.waistH) / (B.bustH - B.waistH), 0, 1)); rings.push({ h, C }); }
-        garment3.add(T.Body3D.cloth(B, rings, { mat }));
-        [-1, 1].forEach((sg) => { const strap = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.4, 18), mat); strap.position.set(sg * (B.neckHalf + 4), B.shTip.y + 2.2, 0); strap.rotation.z = sg * -0.32; garment3.add(strap); });
-        const om = zb('omuzD'); if (om && !om.ok && !(showFix && om.diag === 'cekme')) [-1, 1].forEach((sg) => { for (let i = 0; i < 3; i++) { const a = new THREE.Vector3(sg * (B.shTip.x - 3 - i * 1.6), B.shTip.y - 2, 6.5), b = new THREE.Vector3(sg * (B.halfW(B.armpitH) - 1), B.armpitH - 3 - i * 2.5, 8); const tb = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(a, b), 4, 0.18, 5), new THREE.MeshStandardMaterial({ color: '#000', transparent: true, opacity: 0.35 })); garment3.add(tb); } });
+        // yedek: basit tüp
+        garment3 = new THREE.Group(); const rings = [];
+        if (!isTop) { const len = gz('boy', 55); for (let h = B.waistH; h >= B.waistH - len; h -= 2) rings.push({ h, C: gz('basen', B.s.basen + 4) }); }
+        else for (let h = B.armpitH - 1; h >= B.waistH - 4; h -= 2) rings.push({ h, C: gz('gogus', B.s.gogus + 10) });
+        garment3.add(T.Body3D.cloth(B, rings, { mat, N: 64 }));
       }
       body3.add(garment3); T.G3.dirty = true;
     };
     if (use3d) {
       const G = T.G3, A = T.Atelier; G.attach(L.canvasWrap); board.cv.style.pointerEvents = 'none';
-      body3 = (T.Human && T.Human.ready && T.Human.build(B, { top: isTop })) || T.Body3D.build(B, {}); B._sec = body3.userData.section || null; B._rad = body3.userData.radius || null; G.onCleanup(() => { B._sec = null; B._rad = null; }); body3.position.set(A.FIT.x, 8, A.FIT.z); G.scene.add(body3); G.onCleanup(() => G.scene.remove(body3));
+      body3 = (T.MH && T.MH.ready && T.MH.build(B, { female: !(job.musteri && job.musteri.female === false), outfit: 'sport', mannequin: true })) || T.Body3D.build(B, {}); B._sec = body3.userData.section || null; B._rad = body3.userData.radius || null; G.onCleanup(() => { B._sec = null; B._rad = null; }); body3.position.set(A.FIT.x, 8, A.FIT.z); G.scene.add(body3); G.onCleanup(() => G.scene.remove(body3));
       const cy = 8 + (isTop ? B.bustH : B.hipH); let az = 0, dist = isTop ? 150 : 200;
       const place = (ms) => G.view([A.FIT.x + Math.sin(az) * dist, cy + 15, A.FIT.z + Math.cos(az) * dist], [A.FIT.x, cy, A.FIT.z], ms, 36);
       place(900);
@@ -116,7 +115,7 @@
       return z.diag === 'dar' ? z.amt : -z.amt;
     };
     const renderPanel = () => {
-      L.setTask(`<p>${tadilat ? 'Müşteri eteği giydi. Belde ne kadar fazlalık var? Teşhis koy ve alınacak <b>toplam</b> miktarı seç.' : 'Müşteri giysiyi giydi. Aynadaki kırışıklıkları oku: her bölge için teşhis koy, gerekirse düzeltme miktarını seç.'}</p><p class="how">Yatay çekme = dar · Dikey sarkma = bol · Çapraz çekme = denge sorunu.</p>`);
+      L.setTask(`<p>${tadilat ? 'Etek, müşterinin ölçülerine ayarlanmış prova mankeninde. Belde ne kadar fazlalık var? Teşhis koy ve alınacak <b>toplam</b> miktarı seç.' : 'Giysi, müşterinin ölçülerine ayarlanmış prova mankeninde. Aynadaki kırışıklıkları oku: her bölge için teşhis koy, gerekirse düzeltme miktarını seç.'}</p><p class="how">Yatay çekme = dar · Dikey sarkma = bol · Çapraz çekme = denge sorunu.</p>`);
       L.controls.innerHTML = '';
       zones.forEach((z) => {
         const opts = z.tip === 'boy' ? ['ok', 'uzun', 'kisa'] : z.tip === 'denge' ? ['ok', 'cekme'] : ['ok', 'dar', 'bol'];
@@ -155,6 +154,6 @@
       T.modal({ title: 'Prova · ' + T.grade(score), body: `<p>Teşhis: <b>${diagOk}/${zones.length}</b> · Son oturuş: <b>${Math.round(fitScore)}</b></p>${notes.length ? '<ul>' + notes.map((x) => `<li>${x}</li>`).join('') + '</ul>' : '<p>Müşteri aynada döndü, gülümsedi.</p>'}`, buttons: [{ label: 'Devam', value: true, primary: true }] })
         .then(() => resolve({ score, fitScore, diagScore, hours, zones }));
     };
-    setTimeout(() => { view(); renderPanel(); rebuild3(); L.say(T.S.owned.manken ? 'Mankende önceden denedin; sorunlu bölgeler işaretli.' : 'Müşteriyi aynanın önünde çevir. Kırışıklıklar sana ne söylüyor?'); }, 40);
+    setTimeout(() => { view(); renderPanel(); rebuild3(); L.say(T.S.owned.manken ? 'Mankende önceden denedin; sorunlu bölgeler işaretli.' : 'Mankeni sürükleyerek çevir. Kırışıklıklar sana ne söylüyor?'); }, 40);
   });
 })();
