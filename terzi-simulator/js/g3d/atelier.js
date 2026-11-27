@@ -133,7 +133,7 @@
     const woodish = (c) => { const h = {}; c.getHSL(h); return h.h > 0.02 && h.h < 0.13 && h.s > 0.2 && h.l < 0.6; };
     const items = A.PROPS.slice(); if (T.Atelier.SEW) items.push(['Chair_1', 92, A.SEW.x + 5, A.SEW.z + 62, Math.PI]);
     items.forEach(([f, hgt, x, z, ry, width]) => {
-      loader.load('assets/models/furn/' + f + '.fbx', (obj) => {
+      G.blobURL('assets/models/furn/' + f + '.fbx').then((url) => loader.load(url, (obj) => {
         obj.traverse((o) => {
           if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true;
           const fix = (m) => { const c = m.color ? m.color.clone() : new THREE.Color('#888'); if (woodish(c)) return A.darkWoodM; return new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, side: THREE.DoubleSide }); };
@@ -145,7 +145,7 @@
         const g = new THREE.Group(); obj.position.sub(new THREE.Vector3(ctr.x, bb2.min.y, ctr.z)); g.add(obj); g.position.set(x, 0, z); g.rotation.y = ry || 0;
         if (f === 'Window_Large1' || f === 'Curtains_Double') g.position.y = f === 'Window_Large1' ? 95 : 15;
         scene.add(g); if (f === 'Chair_1' && A.chair) A.chair.visible = false; G.dirty = true;
-      }, undefined, (e) => console.warn('prop', f, e));
+      }, undefined, (e) => console.warn('prop', f, e))).catch((e) => console.warn('prop', f, e));
     });
   };
 

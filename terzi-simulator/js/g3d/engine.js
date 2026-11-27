@@ -6,6 +6,15 @@
   if (window.THREE && THREE.ColorManagement) THREE.ColorManagement.legacyMode = false; // hex renkler sRGB kabul edilsin
   G.supported = (() => { try { if (!window.THREE) return false; const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
   G.on = () => G.supported && T.S.settings.view3d !== false;
+  // İkili dosyalar base64 metin olarak paketlenir (yayın ortamı yalnız metin/görsel sunar); blob URL'ye çevrilir
+  const blobCache = {};
+  G.blobURL = (path) => {
+    if (!blobCache[path]) blobCache[path] = fetch(path + '.b64.txt').then((r) => { if (!r.ok) throw new Error(path); return r.text(); }).then((t) => {
+      const bin = atob(t.trim()); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      return URL.createObjectURL(new Blob([u]));
+    });
+    return blobCache[path];
+  };
 
   const texCache = {};
   G.tex = (file, { repeat = 1, srgb = true } = {}) => {
@@ -54,9 +63,9 @@
     const sc = sun.shadow.camera; sc.left = -420; sc.right = 420; sc.top = 420; sc.bottom = -420; sc.near = 50; sc.far = 1400; sun.shadow.bias = -0.0008; sun.shadow.normalBias = 2.2;
     G.scene.add(sun);
     try {
-      new THREE.RGBELoader().load('assets/studio.hdr', (tex) => {
+      G.blobURL('assets/studio.hdr').then((url) => new THREE.RGBELoader().load(url, (tex) => {
         const pm = new THREE.PMREMGenerator(r); G.scene.environment = pm.fromEquirectangular(tex).texture; G.scene.traverse((o) => { if (o.material && o.material.envMapIntensity !== undefined) o.material.envMapIntensity = 0.7; }); tex.dispose(); pm.dispose(); G.dirty = true;
-      });
+      })).catch((e) => console.warn('hdr', e));
     } catch (e) { console.warn(e); }
     if (T.Atelier) T.Atelier.build(G.scene);
     if (T.Human) T.Human.load().then(() => { G.dirty = true; });

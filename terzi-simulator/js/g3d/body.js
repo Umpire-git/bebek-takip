@@ -142,7 +142,7 @@
     const collide = (p) => {
       if (B._rad && B._rad(p.y, 0)) {
         const sec = BD.section(B, p.y); const zz = p.z - (sec.cz || 0); const a = Math.atan2(zz, p.x); const r = B._rad(p.y, a); const d = Math.hypot(p.x, zz);
-        if (r && d < r + 1.0) { const k = (r + 1.0) / Math.max(0.01, d); p.x *= k; p.z = (sec.cz || 0) + zz * k; }
+        if (r && d < r + 1.3) { const k = (r + 1.3) / Math.max(0.01, d); p.x *= k; p.z = (sec.cz || 0) + zz * k; }
       } else if (p.y > B.crotchH + 2) {
         const sec = BD.section(B, p.y); const zz = p.z - (sec.cz || 0); const a = Math.atan2(zz / (zz >= 0 ? sec.dF : sec.dB), p.x / sec.hw);
         const surf = BD.ringPoint(sec, a, 1.025); const rr = Math.hypot(p.x / sec.hw, zz / (zz >= 0 ? sec.dF : sec.dB));

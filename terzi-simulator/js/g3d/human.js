@@ -8,7 +8,7 @@
 
   H.load = () => new Promise((resolve) => {
     if (!window.THREE || !THREE.GLTFLoader) return resolve(false);
-    new THREE.GLTFLoader().load('assets/models/xbot.glb', (g) => {
+    T.G3.blobURL('assets/models/xbot.glb').then((url) => new THREE.GLTFLoader().load(url, (g) => {
       try {
         g.scene.updateMatrixWorld(true);
         const bones = {}; g.scene.traverse((o) => { if (o.isBone) bones[o.name] = o; });
@@ -32,7 +32,7 @@
         base = { surf: take('Beta_Surface'), joint: take('Beta_Joints'), J: { armL: bpos('LeftArm'), armR: bpos('RightArm'), hips: bpos('Hips'), neck: bpos('Neck'), head: bpos('HeadTop_End'), upL: bpos('LeftUpLeg'), upR: bpos('RightUpLeg'), kneeL: bpos('LeftLeg'), kneeR: bpos('RightLeg') } };
         H.ready = true; resolve(true);
       } catch (e) { console.error(e); resolve(false); }
-    }, undefined, () => resolve(false));
+    }, undefined, () => resolve(false))).catch(() => resolve(false));
   });
 
   // ---------- biçimlendirme ----------
@@ -121,8 +121,16 @@
     const bandScale = (y) => { if (y >= B.crotchH - 6) return keyAt(y); const t = T.clamp((B.crotchH - 6 - y) / Math.max(1, B.crotchH - B.kneeH), 0, 1); return { sx: T.lerp(hipR.sx, 1, t), szF: T.lerp(hipR.szF, 1, t), szB: T.lerp(hipR.szB, 1, t), cz: hipR.cz }; };
     const arm0 = st.get(Math.round(B.armpitH - 2)); const armShift = arm0 ? (T.Body3D.section(B, B.armpitH - 2).hw - arm0.hw) : 0;
     const ctx = { s, remapY, bandScale, armShift };
+    const pS = deform(base.surf, B, ctx), pJ = deform(base.joint, B, ctx);
+    // basen altı genişlik sınırı: uyluk üstü basenden geniş olmasın (etek oturuşu için)
+    { const lim = new Map(); const scan = (pp, src) => { for (let i = 0; i < src.n; i++) { if (src.armL[i] + src.armR[i] > 0.05) continue; const y = Math.round(pp[i * 3 + 1]); if (y > B.hipH || y < B.kneeH) continue; lim.set(y, Math.max(lim.get(y) || 0, Math.abs(pp[i * 3]))); } };
+      scan(pS, base.surf); scan(pJ, base.joint);
+      let hipW = 0; for (let d = -2; d <= 2; d++) hipW = Math.max(hipW, lim.get(Math.round(B.hipH) + d) || 0);
+      const kOf = (y) => { let m = 0; for (let d = -2; d <= 2; d++) m = Math.max(m, lim.get(Math.round(y) + d) || 0); if (!m || !hipW) return 1; const allow = hipW * (y > B.crotchH ? 0.99 : T.lerp(0.99, 0.8, T.clamp((B.crotchH - y) / 20, 0, 1))); return Math.min(1, allow / m); };
+      const apply = (pp, src) => { for (let i = 0; i < src.n; i++) { if (src.armL[i] + src.armR[i] > 0.05) continue; const y = pp[i * 3 + 1]; if (y > B.hipH || y < B.kneeH - 4) continue; pp[i * 3] *= kOf(y); } };
+      apply(pS, base.surf); apply(pJ, base.joint); }
     const mk = (src, mat) => {
-      const p = deform(src, B, ctx); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); if (src.index) g.setIndex(new THREE.BufferAttribute(src.index, 1));
+      const p = src === base.surf ? pS : pJ; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); if (src.index) g.setIndex(new THREE.BufferAttribute(src.index, 1));
       g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; return { m, p };
     };
     const skinCol = opts.skin || SKINS[Math.abs(Math.round(B.s.gogus * 7 + B.s.boy * 3)) % SKINS.length];

@@ -42,7 +42,7 @@
           rings.push({ h, C });
         }
         const karin = zb('karin'); const fs = karin && !karin.ok && !(showFix && karin.diag === 'cekme') ? 0.06 : 0;
-        garment3.add(T.Body3D.cloth(B, rings, { mat, frontShorten: fs, N: lastik ? 80 : 64 }));
+        garment3.add(T.Body3D.cloth(B, rings, { mat, frontShorten: fs, N: lastik ? 80 : 96 }));
       } else {
         const bG = gz('gogus', B.s.gogus + 10), wG = gz('bel', B.s.bel + 6);
         for (let h = B.armpitH + 1; h >= B.waistH - 4; h -= 2) { const C = h >= B.bustH ? bG * 0.97 : T.lerp(wG, bG, T.clamp((h - B.waistH) / (B.bustH - B.waistH), 0, 1)); rings.push({ h, C }); }
