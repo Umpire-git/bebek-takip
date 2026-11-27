@@ -27,7 +27,7 @@
     const autoKey = 'kalip-' + (cfg.garmentId || G.kisa);
     const L = T.layout({ title: 'Kalıp çizimi', station: 'İstasyon 2 · Kalıp', sub: G.ad });
     T.mount(L.root);
-    const board = new T.Board(L.canvasWrap, { panZoom: true, minS: 2, maxS: 90 });
+    const board = new T.Board(L.canvasWrap, { panZoom: true, minS: 2, maxS: 90, surface: T.Atelier && { center: [T.Atelier.CUT.x, T.Atelier.CUT.y + 0.15, T.Atelier.CUT.z], width: 150, tilt: 72, px: 1300, normal: 'kraft_n.jpg', normalRep: 3 } });
     const fitPaper = () => board.fit({ x: paper.x, y: paper.y, w: paper.w, h: paper.h }, 18);
     board.onResize = fitPaper;
 
@@ -46,7 +46,7 @@
     // ---------- çizim ----------
     board.draw = (c) => {
       const s = board.view.s;
-      c.fillStyle = '#2b3a33'; c.fillRect(0, 0, board.w, board.h);
+      board.bg(c, '#2b3a33');
       const a = board.toS(paper.x, paper.y), b = board.toS(paper.x + paper.w, paper.y + paper.h);
       if (G.bg === 'paca') {
         c.fillStyle = '#3c3f46'; c.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
@@ -55,7 +55,7 @@
         const e1 = board.toS(Pt.E1), e2 = board.toS(Pt.E2); c.strokeStyle = 'rgba(255,255,255,0.35)'; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(e1.x, e1.y); c.lineTo(e2.x, e2.y); c.stroke(); c.setLineDash([]);
         c.fillStyle = 'rgba(255,255,255,0.5)'; c.font = T.font(11); c.fillText('mevcut paça ucu', e1.x + 4, e1.y + 14);
       } else {
-        c.fillStyle = T.COL.paper; c.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
+        if (board.s3) { c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(a.x + 4, a.y + 5, b.x - a.x, b.y - a.y); } c.fillStyle = T.paperFill(c, s, a.x, a.y); c.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
         c.lineWidth = 1;
         for (let x = Math.ceil(paper.x); x <= paper.x + paper.w; x++) { const q = board.toS(x, 0).x; c.strokeStyle = x % 10 === 0 ? T.COL.paperLine2 : x % 5 === 0 ? 'rgba(120,90,40,0.25)' : T.COL.paperLine; if (s < 5 && x % 5) continue; c.beginPath(); c.moveTo(q, a.y); c.lineTo(q, b.y); c.stroke(); }
         for (let y = Math.ceil(paper.y); y <= paper.y + paper.h; y++) { const q = board.toS(0, y).y; c.strokeStyle = y % 10 === 0 ? T.COL.paperLine2 : y % 5 === 0 ? 'rgba(120,90,40,0.25)' : T.COL.paperLine; if (s < 5 && y % 5) continue; c.beginPath(); c.moveTo(a.x, q); c.lineTo(b.x, q); c.stroke(); }

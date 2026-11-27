@@ -37,7 +37,15 @@ body { background: var(--mat); color: var(--kraft); font-family: var(--f-body); 
 /* sahne: tuval + panel */
 .scene { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr minmax(280px, 340px); }
 .cwrap { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--mat-2); }
-.board { position: absolute; inset: 0; touch-action: none; display: block; }
+.board, .gl { position: absolute; inset: 0; touch-action: none; display: block; }
+.homewrap { position: absolute; inset: 0; }
+.sewstatus { position: absolute; left: 12px; top: 10px; right: 110px; display: flex; flex-direction: column; gap: 4px; font: 600 12.5px var(--f-body); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.8); pointer-events: none; }
+.sewstatus .stop { color: #ff6b6b; font-size: 18px; }
+.sewstatus i { display: block; height: 5px; background: #3fbf6a; border-radius: 3px; max-width: 100%; }
+canvas.mini { width: 100%; height: auto; border-radius: 8px; touch-action: none; }
+.homewrap > .bg3d { position: absolute; inset: 0; }
+.homewrap > .home { background-color: transparent; background-image: none; }
+.homewrap.flat > .home { background-color: var(--mat); background-image: linear-gradient(var(--mat-line) 1px, transparent 1px), linear-gradient(90deg, var(--mat-line) 1px, transparent 1px); }
 .panel { background: var(--kraft); color: var(--ink); overflow-y: auto; -webkit-overflow-scrolling: touch; padding-block: 14px 24px; padding-inline: 16px; display: flex; flex-direction: column; gap: 12px; border-left: 3px solid var(--kraft-2); user-select: text; -webkit-user-select: text; }
 .phead h1 { font-family: var(--f-disp); font-weight: 800; font-size: 28px; line-height: 1; margin: 2px 0 0; text-wrap: balance; }
 .eyebrow { font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--thread); }
@@ -200,13 +208,21 @@ body { background: var(--mat); color: var(--kraft); font-family: var(--f-body); 
 <div id="modals"></div>
 <div id="toasts"></div>
 
+<script src="vendor/three.min.js"></script>
+<script src="vendor/RoundedBoxGeometry.js"></script>
+<script src="vendor/RGBELoader.js"></script>
 <script src="js/core.js"></script>
 <script src="js/data.js"></script>
 <script src="js/garments.js"></script>
+<script src="js/g3d/engine.js"></script>
+<script src="js/g3d/janome.js"></script>
+<script src="js/g3d/atelier.js"></script>
+<script src="js/g3d/body.js"></script>
 <script src="js/st_measure.js"></script>
 <script src="js/st_draft.js"></script>
 <script src="js/st_cut.js"></script>
 <script src="js/st_machine.js"></script>
+<script src="js/g3d/st_machine3d.js"></script>
 <script src="js/st_sew.js"></script>
 <script src="js/st_hand.js"></script>
 <script src="js/st_press.js"></script>

@@ -55,6 +55,14 @@
     T.home();
   };
 
+  // 3D atölye arka planlı menü ekranı
+  T.mountHome = (root) => {
+    const on = T.G3 && T.G3.on();
+    const bg = T.h('div', { class: 'bg3d' });
+    const wrap = T.h('div', { class: 'homewrap' + (on ? '' : ' flat') }, bg, root);
+    T.mount(wrap);
+    if (on) { try { T.Atelier.showHome(bg); } catch (e) { console.error(e); wrap.classList.add('flat'); } }
+  };
   // ---------- ANA DÜKKÂN EKRANI ----------
   T.home = () => {
     const S = T.S;
@@ -93,7 +101,7 @@
         T.h('div', { class: 'row' }, T.btn(S.job ? 'Tezgâh dolu' : 'Kabul et', () => { if (S.job) return; S.job = jb; S.board.splice(i, 1); T.save(); T.toast('Sipariş alındı.', 'good'); T.home(); }, S.job ? 'disabled' : 'primary'))));
     });
     right.append(T.h('div', { class: 'row' }, T.btn('Dükkân / Alışveriş', shop), T.btn('Usta defteri', T.wikiScreen, 'ghost'), T.btn('Günü bitir', () => endDay(false), 'ghost')));
-    T.mount(root);
+    T.mountHome(root);
     T.setBarTitle('Atölye');
   };
 
@@ -223,7 +231,7 @@
         T.btn('Satın al', () => { if (S.money < n.fiyat) { T.toast('Para yetmiyor.', 'warn'); return; } S.money -= n.fiyat; S.needles[id] = (S.needles[id] || 0) + 3; T.save(); shop(); }, 'primary')));
     });
     col.append(grid, T.h('div', { class: 'row' }, T.btn('Atölyeye dön', T.home, 'primary')));
-    L.append(col); T.mount(L); T.setBarTitle('Dükkân');
+    L.append(col); T.mountHome(L); T.setBarTitle('Dükkân');
   };
   T.shop = shop;
 })();

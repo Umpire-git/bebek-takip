@@ -71,7 +71,7 @@
       col.append(T.h('div', { class: 'shopgrid' }, ls.map((l) => { const best = T.S.lessons[l.id]; return T.h('button', { class: 'lesson' + (best != null ? ' done' : ''), onclick: async () => { const r = await l.run(); const sc = r && r.score != null ? r.score : 0; T.S.lessons[l.id] = Math.max(T.S.lessons[l.id] || 0, Math.round(sc)); T.save(); T.school(); } }, T.h('b', { text: l.ad }), T.h('span', { text: l.txt }), T.h('small', { text: best != null ? 'En iyi: ' + best + ' ' + T.stars(best) : 'Başlanmadı' })); })));
     });
     col.append(T.h('div', { class: 'row' }, T.btn('Atölyeye dön', T.home, 'primary')));
-    root.append(col); T.mount(root); T.setBarTitle('Okul');
+    root.append(col); T.mountHome(root); T.setBarTitle('Okul');
   };
 
   // ---------- Usta defteri ----------
@@ -85,6 +85,6 @@
       ws.forEach((w) => col.append(T.h('details', { class: 'wiki' + (T.S.learned[w.id] ? ' learned' : '') }, T.h('summary', { text: (T.S.learned[w.id] ? '✓ ' : '') + w.b }), T.h('p', { html: w.m }))));
     });
     col.append(T.h('div', { class: 'row' }, T.btn('Geri', T.home, 'primary')));
-    root.append(col); T.mount(root); T.setBarTitle('Usta defteri');
+    root.append(col); T.mountHome(root); T.setBarTitle('Usta defteri');
   };
 })();

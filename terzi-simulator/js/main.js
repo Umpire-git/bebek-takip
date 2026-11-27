@@ -21,7 +21,7 @@
     col.append(T.h('table', { class: 'tbl', html: '<tr><th>Gün</th><th>İş</th><th>Müşteri</th><th>Kalite</th><th>Ödeme</th></tr>' + T.S.history.map((h) => `<tr><td>${h.day}</td><td>${h.ad}</td><td>${h.musteri}</td><td>${h.q} ${T.stars(h.q)}</td><td>${T.money(h.pay)}</td></tr>`).join('') }));
     col.append(T.h('p', { class: 'muted', text: `Toplam ${T.S.stats.stitches.toLocaleString('tr-TR')} ilmek, ${T.fmt(T.S.stats.cm / 100, 1)} m dikiş.` }));
     col.append(T.h('div', { class: 'row' }, T.btn('Geri', T.home, 'primary')));
-    root.append(col); T.mount(root); T.setBarTitle('Defter');
+    root.append(col); T.mountHome(root); T.setBarTitle('Defter');
   };
   const settings = () => {
     const root = T.h('div', { class: 'home' }); const col = T.h('section', { class: 'col wide' });
@@ -37,7 +37,7 @@
         T.btn('Yükle', () => { try { T.importSave(code.value); T.toast('Kayıt yüklendi.', 'good'); T.home(); } catch (e) { T.toast('Kod geçersiz.', 'warn'); } }),
         T.btn('Sıfırdan başla', async () => { const v = await T.choice('Emin misin?', '<p>Tüm ilerleme silinir.</p>', [{ label: 'Vazgeç', value: 0, primary: true }, { label: 'Sil ve başla', value: 1 }]); if (v === 1) { T.S = T.defaultSave(); T.save(); boot(true); } }, 'danger')),
       T.h('div', { class: 'row' }, T.btn('Geri', T.home, 'primary')));
-    root.append(col); T.mount(root); T.setBarTitle('Ayarlar');
+    root.append(col); T.mountHome(root); T.setBarTitle('Ayarlar');
   };
 
   const intro = async () => {

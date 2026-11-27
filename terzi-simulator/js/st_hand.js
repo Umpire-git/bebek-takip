@@ -7,7 +7,7 @@
     const op = cfg.op; const job = cfg.job || { kumas: 'pamuk' }; const fab = T.FABRICS[job.kumas] || T.FABRICS.pamuk;
     const L = T.layout({ title: op.ad, station: 'İstasyon · El işi', sub: fab.ad });
     T.mount(L.root);
-    const board = new T.Board(L.canvasWrap, { panZoom: false });
+    const board = new T.Board(L.canvasWrap, { panZoom: false, surface: T.Atelier && { center: [T.Atelier.HAND.x, T.Atelier.HAND.y + 0.15, T.Atelier.HAND.z], width: 62, tilt: 64, px: 1200 } });
     const tur = op.tur;
     const region = { gizliBaski: [0, 0, 22, 8], teyel: [0, 0, 24, 9], dugme: [0, 0, 10, 8], kopca: [0, 0, 14, 8], lastik: [0, 0, 44, 14], kirp: [0, 0, 24, 24], sokum: [0, 0, 22, 8] }[tur];
     const view = () => board.fit({ x: region[0], y: region[1], w: region[2], h: region[3] }, 24);
@@ -25,10 +25,10 @@
 
     board.draw = (c) => {
       const k = board.view.s; const S_ = (p) => board.toS(p);
-      c.fillStyle = '#5a4634'; c.fillRect(0, 0, board.w, board.h);
+      board.bg(c, '#5a4634');
       const a = S_(P(region[0], region[1])), b = S_(P(region[2], region[3]));
-      c.fillStyle = fab.renk; c.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
-      c.strokeStyle = 'rgba(0,0,0,0.06)'; for (let x = a.x; x < b.x; x += Math.max(3, k * 0.4)) { c.beginPath(); c.moveTo(x, a.y); c.lineTo(x, b.y); c.stroke(); }
+      if (board.s3) { c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(a.x + 4, a.y + 5, b.x - a.x, b.y - a.y); }
+      c.fillStyle = T.fabricFill(c, job.kumas, k, a.x, a.y); c.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
       c.lineCap = 'round';
       if (tur === 'gizliBaski') {
         const f = S_(P(0, FOLD)); c.fillStyle = 'rgba(0,0,0,0.12)'; c.fillRect(a.x, f.y, b.x - a.x, b.y - f.y);

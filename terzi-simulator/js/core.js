@@ -128,7 +128,7 @@
     machine: { threaded: false, bobbin: 0, bobbinIn: false, bobbinDir: null, needle: null, needleOrient: null, faults: [], lint: 20, needleWear: 0, oil: 1, overlokThreaded: false, tension: 4 },
     job: null, board: [], boardDay: 0, done: 0, history: [],
     lessons: {}, learned: {}, mastery: {}, stats: { stitches: 0, cm: 0 },
-    settings: { finger: false, sound: true }, introDone: false,
+    settings: { finger: false, sound: true, view3d: true, renk: 'RD' }, introDone: false,
   });
   T.merge = (base, src) => { for (const k in src) { if (src[k] && typeof src[k] === 'object' && !Array.isArray(src[k]) && base[k] && typeof base[k] === 'object') T.merge(base[k], src[k]); else base[k] = src[k]; } return base; };
   T.load = () => { try { const s = localStorage.getItem(T.KEY); if (s) return T.merge(T.defaultSave(), JSON.parse(s)); } catch (e) {} return T.defaultSave(); };
@@ -272,21 +272,29 @@
   T.penSeen = false;
   T.Board = class {
     constructor(wrap, opts = {}) {
-      this.opts = Object.assign({ panZoom: false, minS: 2, maxS: 120 }, opts);
       T._board = this;
+      this.opts = Object.assign({ panZoom: false, minS: 2, maxS: 120 }, opts);
       this.cv = T.h('canvas', { class: 'board' });
-      wrap.append(this.cv);
       this.ctx = this.cv.getContext('2d');
       this.view = { s: 10, ox: 0, oy: 0 };
       this.touches = new Map(); this.toolId = null; this.dirty = true; this.alive = true; this.animate = false; this.time = 0;
-      this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(wrap);
-      const c = this.cv;
-      c.addEventListener('pointerdown', (e) => this._down(e));
-      c.addEventListener('pointermove', (e) => this._move(e));
-      c.addEventListener('pointerup', (e) => this._up(e));
-      c.addEventListener('pointercancel', (e) => this._up(e, true));
-      c.addEventListener('wheel', (e) => { if (!this.opts.panZoom) return; e.preventDefault(); const k = Math.exp(-e.deltaY * 0.0015); this.zoomAt(e.offsetX, e.offsetY, k); }, { passive: false });
-      c.addEventListener('contextmenu', (e) => e.preventDefault());
+      this.s3 = null;
+      let el = this.cv;
+      if (opts.surface && T.G3 && T.G3.on()) {
+        this.s3 = T.G3.surface(this, wrap, opts.surface);
+        el = T.G3.renderer.domElement;
+        T.G3.onResize = () => this.s3.layout();
+        this.s3.layout();
+      } else {
+        wrap.append(this.cv);
+        this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(wrap);
+      }
+      this.el = el;
+      const L = { pointerdown: (e) => this._down(e), pointermove: (e) => this._move(e), pointerup: (e) => this._up(e), pointercancel: (e) => this._up(e, true),
+        wheel: (e) => { if (!this.opts.panZoom) return; e.preventDefault(); const i = this._info(e); if (!i) return; const k = Math.exp(-e.deltaY * 0.0015); this.zoomAt(i.sx, i.sy, k); },
+        contextmenu: (e) => e.preventDefault() };
+      Object.entries(L).forEach(([k, f]) => el.addEventListener(k, f, k === 'wheel' ? { passive: false } : undefined));
+      this._L = L;
       let last = performance.now();
       const loop = (t) => {
         if (!this.alive) return;
@@ -297,10 +305,11 @@
       };
       this.raf = requestAnimationFrame(loop);
       T.onUnmount(() => this.destroy());
-      setTimeout(() => this.resize(), 0);
+      if (!this.s3) setTimeout(() => this.resize(), 0);
     }
-    destroy() { this.alive = false; cancelAnimationFrame(this.raf); this.ro.disconnect(); }
+    destroy() { this.alive = false; cancelAnimationFrame(this.raf); if (this.ro) this.ro.disconnect(); Object.entries(this._L).forEach(([k, f]) => this.el.removeEventListener(k, f)); }
     resize() {
+      if (this.s3) return;
       const r = this.cv.parentElement.getBoundingClientRect();
       if (r.width < 2 || r.height < 2) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
@@ -310,7 +319,8 @@
       if (this.onResize) this.onResize();
       this.dirty = true;
     }
-    render() { const c = this.ctx; c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); c.clearRect(0, 0, this.w, this.h); if (this.draw) this.draw(c); }
+    render() { const c = this.ctx; c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); c.clearRect(0, 0, this.w, this.h); if (this.draw) this.draw(c); if (this.s3) this.s3.upload(); }
+    bg(c, color) { if (this.s3) return; c.fillStyle = color; c.fillRect(0, 0, this.w, this.h); }
     toW(sx, sy) { return P((sx - this.view.ox) / this.view.s, (sy - this.view.oy) / this.view.s); }
     toS(x, y) { if (typeof x === 'object') { y = x.y; x = x.x; } return P(x * this.view.s + this.view.ox, y * this.view.s + this.view.oy); }
     fit(bb, pad = 30) {
@@ -332,22 +342,34 @@
       if (T.S.settings.finger) return this.touches.size === 0;
       return !T.penSeen && this.touches.size === 0;
     }
-    _info(e) { const r = this.cv.getBoundingClientRect(); const sx = e.clientX - r.left, sy = e.clientY - r.top; const w = this.toW(sx, sy); return { x: w.x, y: w.y, sx, sy, p: e.pointerType === 'pen' ? (e.pressure || 0.01) : (e.pointerType === 'mouse' ? 0.5 : 0.5), type: e.pointerType, t: performance.now(), e }; }
+    _info(e) {
+      let sx, sy;
+      if (this.s3) { const uv = this.s3.uvFromEvent(e); if (!uv) return null; sx = uv.x * this.w; sy = (1 - uv.y) * this.h; }
+      else { const r = this.cv.getBoundingClientRect(); sx = e.clientX - r.left; sy = e.clientY - r.top; }
+      const w = this.toW(sx, sy);
+      return { x: w.x, y: w.y, sx, sy, p: e.pointerType === 'pen' ? (e.pressure || 0.01) : 0.5, type: e.pointerType, t: performance.now(), e };
+    }
     _down(e) {
+      if (e.target !== this.el) return;
       e.preventDefault();
-      try { this.cv.setPointerCapture(e.pointerId); } catch (_) {}
-      if (this.toolId == null && this.isTool(e)) { this.toolId = e.pointerId; if (this.onDown) this.onDown(this._info(e)); this.dirty = true; return; }
+      const i = this._info(e); if (!i) return;
+      try { this.el.setPointerCapture(e.pointerId); } catch (_) {}
+      if (this.toolId == null && this.isTool(e)) { this.toolId = e.pointerId; this.lastToolType = e.pointerType; if (this.onDown) this.onDown(i); this.dirty = true; return; }
       if (e.pointerType === 'touch' || e.pointerType === 'mouse') {
         if (this.toolId != null && e.pointerType === 'touch' && this.lastToolType === 'touch') { if (this.onCancel) this.onCancel(); this.toolId = null; }
-        const i = this._info(e); this.touches.set(e.pointerId, { sx: i.sx, sy: i.sy });
+        this.touches.set(e.pointerId, { sx: i.sx, sy: i.sy });
         if (this.onTouch) this.onTouch('down', i, this.touches);
       }
     }
     _move(e) {
-      if (e.pointerId === this.toolId) { this.lastToolType = e.pointerType; const i = this._info(e); if (this.onMove) { const ce = e.getCoalescedEvents ? e.getCoalescedEvents() : []; if (ce.length > 1) ce.forEach((c) => this.onMove(this._info(c))); else this.onMove(i); } this.dirty = true; return; }
-      if (e.pointerType === 'pen' && e.buttons === 0 && this.onHover) { this.onHover(this._info(e)); this.dirty = true; return; }
+      if (e.pointerId === this.toolId) {
+        const ce = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+        if (this.onMove) { if (ce.length > 1) ce.forEach((c) => { const i = this._info(c); if (i) this.onMove(i); }); else { const i = this._info(e); if (i) this.onMove(i); } }
+        this.dirty = true; return;
+      }
+      if (e.pointerType === 'pen' && e.buttons === 0 && this.onHover) { const i = this._info(e); if (i) { this.onHover(i); this.dirty = true; } return; }
       if (this.touches.has(e.pointerId)) {
-        const i = this._info(e); const prev = this.touches.get(e.pointerId);
+        const i = this._info(e); if (!i) return; const prev = this.touches.get(e.pointerId);
         if (this.opts.panZoom) {
           if (this.touches.size === 1) { this.view.ox += i.sx - prev.sx; this.view.oy += i.sy - prev.sy; if (this.onView) this.onView(); }
           else if (this.touches.size === 2) {
@@ -364,9 +386,44 @@
       }
     }
     _up(e, cancel) {
-      if (e.pointerId === this.toolId) { this.toolId = null; if (cancel && this.onCancel) this.onCancel(); else if (this.onUp) this.onUp(this._info(e)); this.dirty = true; return; }
-      if (this.touches.has(e.pointerId)) { this.touches.delete(e.pointerId); if (this.onTouch) this.onTouch('up', this._info(e), this.touches); }
+      if (e.pointerId === this.toolId) { this.toolId = null; if (cancel && this.onCancel) this.onCancel(); else if (this.onUp) { const i = this._info(e); this.onUp(i || { x: 0, y: 0, sx: 0, sy: 0, p: 0, t: performance.now(), e }); } this.dirty = true; return; }
+      if (this.touches.has(e.pointerId)) { this.touches.delete(e.pointerId); if (this.onTouch) this.onTouch('up', this._info(e) || {}, this.touches); }
     }
+  };
+
+  // ---------- Fotoğraf dokuları (2D çizimler için) ----------
+  const imgCache = {};
+  T.img = (file) => { if (!imgCache[file]) { const im = new Image(); im.onload = () => { if (T._board) T._board.dirty = true; }; im.src = 'assets/tex/' + file; imgCache[file] = im; } const im = imgCache[file]; return im.complete && im.naturalWidth ? im : null; };
+  // kumaş -> (dosya, karo boyu cm, renkli mi)
+  T.FAB2D = { pamuk: ['rough_linen_d.jpg', 7], keten: ['rough_linen_d.jpg', 9], yun: ['poly_wool_herringbone_d.jpg', 10], ipek: ['rough_linen_d.jpg', 4, 0.35], saten: ['rough_linen_d.jpg', 4, 0.3], jarse: ['cotton_jersey_d.jpg', 6], kot: ['denim_c.jpg', 12, 1, true], kadife: ['ribbed_corduroy_d.jpg', 8], dosemelik: ['waffle_pique_cotton_d.jpg', 7] };
+  const tintCache = {};
+  const tinted = (key) => {
+    const f = T.FAB2D[key] || T.FAB2D.pamuk; const fab = T.FABRICS[key] || T.FABRICS.pamuk;
+    const ck = key; if (tintCache[ck]) return tintCache[ck];
+    const im = T.img(f[0]); if (!im) return null;
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d');
+    if (f[3]) { x.drawImage(im, 0, 0); }
+    else {
+      x.fillStyle = fab.renk; x.fillRect(0, 0, c.width, c.height);
+      x.globalAlpha = f[2] != null ? f[2] : 1; x.globalCompositeOperation = 'multiply'; x.drawImage(im, 0, 0);
+      x.globalCompositeOperation = 'screen'; x.globalAlpha = 0.18; x.drawImage(im, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+    }
+    tintCache[ck] = c; return c;
+  };
+  // ctx üzerinde kumaş deseni: tile = karo boyu (px); ox,oy,ang desenin hizalanması
+  T.fabricFill = (ctx, key, pxPerCm, ox = 0, oy = 0, ang = 0) => {
+    const t = tinted(key); const fab = T.FABRICS[key] || T.FABRICS.pamuk;
+    if (!t) return fab.renk;
+    const pat = ctx.createPattern(t, 'repeat'); const f = T.FAB2D[key] || T.FAB2D.pamuk;
+    const k = (f[1] * pxPerCm) / t.width;
+    if (pat.setTransform && window.DOMMatrix) pat.setTransform(new DOMMatrix().translate(ox, oy).rotate(ang * 180 / Math.PI).scale(k));
+    return pat;
+  };
+  T.paperFill = (ctx, pxPerCm, ox = 0, oy = 0) => {
+    const im = T.img('kraft_c.jpg'); if (!im) return T.COL.paper;
+    const pat = ctx.createPattern(im, 'repeat'); const k = (40 * pxPerCm) / im.naturalWidth;
+    if (pat.setTransform && window.DOMMatrix) pat.setTransform(new DOMMatrix().translate(ox, oy).scale(k));
+    return pat;
   };
 
   // Çizim yardımcıları

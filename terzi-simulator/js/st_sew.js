@@ -62,14 +62,24 @@
     if (fab.kalin >= 2.5) need.boy = [Math.max(need.boy[0], 2.8), Math.max(need.boy[1], 3.6)];
     if (fab.kalin <= 0.6 && need.dikis === 'duz') need.boy = [1.6, 2.4];
     if (fab.esnek && need.dikis === 'duz' && !op.ilik) { need.dikis = 'zikzak'; need.en = [0.8, 2]; need.boy = [2, 3]; }
+    // Janome 1522 kılavuz aralıkları
+    if (need.dikis === 'duz') need.gerg = [2, 6]; else if (isEdge) need.gerg = [1, 4]; else if (need.dikis === 'zikzak') need.gerg = [2, 5];
+    if (op.ilik) Object.assign(need, { boy: [0.5, 1], en: [5, 5], gerg: [1, 5], ayak: 'ilik' });
+    if (isEdge && !useOv) Object.assign(need, { boy: [1, 2], en: [5, 5] });
+    need.basinc = fab.esnek || fab.tuylu ? 1 : 3;
+    const PAT2D = { 'B/A': 'duz', C: 'zikzak', D: 'zikzak3', E: 'gizli', G: 'orme', ilik: 'ilik' };
 
     // ayarlar (oyuncu)
-    const set = { dikis: 'duz', boy: 2.5, en: 0, ayak: 'duz', gerg: m.tension || 4, dif: 1 };
-    if (op.ilik) { set.ayak = 'duz'; }
+    const set = { pat: 'B/A', dikis: 'duz', boy: 2.5, en: 0, ayak: 'duz', gerg: m.tension || 4, dif: 1, basinc: 3, bhLever: false, button: false };
 
     const L = T.layout({ title: op.ad, station: 'İstasyon · Dikiş', sub: (op.temsil ? op.temsil + ' ' : '') + '· ' + fab.ad });
     T.mount(L.root);
-    const board = new T.Board(L.canvasWrap, { panZoom: false });
+    const J = T.Janome; const use3d = T.G3 && T.G3.on() && J && J.group;
+    const SEW_W = 34; let surf3 = null;
+    const board = new T.Board(L.canvasWrap, { panZoom: false, surface: use3d && { center: [0, 0, 0], width: SEW_W, px: 1100, fixedCam: true, rough: 0.9,
+      place: (Sf) => { surf3 = Sf; const n = J.needleWorld(); const u = 0.52, v = 0.42; Sf.mesh.position.set(n.x - (u - 0.5) * Sf.W, n.y + 0.08, n.z - (v - 0.5) * Sf.D); } } });
+    if (board.s3) { const n = J.needleWorld(); T.G3.view([n.x - 5, n.y + 21, n.z + 27], [n.x + 0.5, n.y + 1, n.z - 3], 900, 40); J.state.foot = 'up'; J.update(); }
+    const statusEl = T.h('div', { class: 'sewstatus' }); L.canvasWrap.append(statusEl);
     // overlay kontroller
     const pedal = T.h('div', { class: 'pedal' }, T.h('div', { class: 'pfill' }), T.h('span', { text: 'PEDAL' }));
     const revBtn = T.h('button', { class: 'ovbtn rev', text: 'GERİ' });
@@ -90,7 +100,7 @@
     S.Pn = T.add(T.sub(p0, T.mul(t0, 0.8)), P(T.rnd(-0.5, 0.5), T.rnd(-0.3, 0.3)));
     if (op.ilik) { S.th = Math.PI / 2 - Math.atan2(t0.y, t0.x); S.Pn = T.add(p0, P(T.rnd(-0.4, 0.4), T.rnd(-0.6, 0.6))); }
     T._dbg = { S, geo, set };
-    const scale = () => Math.min(28, Math.max(14, board.h / 26));
+    const scale = () => (board.s3 ? board.w / SEW_W : Math.min(28, Math.max(14, board.h / 26)));
     const needleS = () => P(board.w * 0.52, board.h * 0.42);
     const toS = (f) => { const d = T.rot(T.sub(f, S.Pn), S.th); const n = needleS(); const k = scale(); return P(n.x + d.x * k, n.y + d.y * k); };
     const fwd = () => T.rot(P(0, 1), -S.th); // kumaşta ilerleme yönü
@@ -99,22 +109,21 @@
     // ---------- çizim ----------
     board.draw = (c) => {
       const k = scale(); const N = needleS();
-      c.fillStyle = machineType === 'overlok' ? '#cfd3c9' : '#e2ddd3'; c.fillRect(0, 0, board.w, board.h);
+      board.bg(c, machineType === 'overlok' ? '#cfd3c9' : '#e2ddd3');
       // iğne plakası
+      if (!board.s3 || machineType === 'overlok') {
       c.fillStyle = '#b8bec5'; c.fillRect(N.x - 3 * k, N.y - 2.2 * k, 6.2 * k, 4.4 * k);
       c.fillStyle = '#6d747c'; for (let i = -1; i <= 1; i++) c.fillRect(N.x - 1.2 * k + i * 0.9 * k, N.y + 0.4 * k, 0.35 * k, 1.5 * k);
       // kılavuz çizgileri
       if (machineType !== 'overlok') {
         [0.6, 1, 1.5, 2, 2.5, 3].forEach((d, di) => { const x = N.x + d * k; c.strokeStyle = d === geo.guide ? 'rgba(43,123,214,0.9)' : 'rgba(60,60,60,0.45)'; c.lineWidth = d === geo.guide ? 2 : 1; c.beginPath(); c.moveTo(x, N.y - 2.5 * k); c.lineTo(x, N.y + 3.5 * k); c.stroke(); if (d === 0.6 || d === 2.5) return; c.fillStyle = c.strokeStyle; c.font = T.font(10, 600, 'Mono'); c.fillText(String(d).replace('.', ','), x - 6, N.y + 3.5 * k + 12 + (di % 2) * 11); });
       } else { c.fillStyle = '#7d858c'; c.fillRect(N.x + 0.25 * k, N.y - 1.6 * k, 0.35 * k, 2.2 * k); c.fillStyle = 'rgba(0,0,0,0.6)'; c.font = T.font(10, 600); c.fillText('bıçak', N.x + 0.8 * k, N.y - 1.2 * k); }
+      }
       // kumaş
       const poly = geo.fabric.map(toS);
       c.save();
       if (geo.fold || op.geo.kind === 'duz' || op.geo.kind === 'piece') { c.fillStyle = shade(fab.renk, -18); T.path(c, poly.map((p) => P(p.x + 0.12 * k, p.y + 0.1 * k)), true); c.fill(); }
-      c.fillStyle = fab.renk; T.path(c, poly, true); c.fill(); c.clip();
-      // doku çizgileri (kumaş koordinatında)
-      const bb = T.bbox(geo.fabric); c.strokeStyle = 'rgba(0,0,0,0.07)'; c.lineWidth = 1;
-      for (let x = Math.floor(bb.x); x < bb.x2; x += 0.5) { const a = toS(P(x, bb.y)), b = toS(P(x, bb.y2)); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); }
+      const o0 = toS(P(0, 0)); c.fillStyle = T.fabricFill(c, job.kumas || 'pamuk', k, o0.x, o0.y, S.th); T.path(c, poly, true); c.fill(); c.clip();
       if (S.oilLeft > 0 && S.stitches.length) { const st = S.stitches[Math.min(2, S.stitches.length - 1)]; const q = toS(st.b); c.fillStyle = 'rgba(120,90,20,0.25)'; c.beginPath(); c.arc(q.x, q.y, 1.4 * k, 0, 7); c.fill(); }
       c.restore();
       c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 1; T.path(c, poly, true); c.stroke();
@@ -132,6 +141,7 @@
       // dikişler
       drawStitches(c, k);
       // baskı ayağı
+      if (!board.s3 || machineType === 'overlok') {
       c.globalAlpha = S.foot === 'down' ? 0.78 : 0.4;
       c.fillStyle = '#9aa1a8';
       const fw = set.ayak === 'fermuar' || set.ayak === 'gizliFermuar' ? 0.9 : 2.2;
@@ -144,12 +154,12 @@
       const ny = Math.sin(S.phase * Math.PI * 2); const down = S.needleDown && S.pedal === 0;
       c.strokeStyle = '#4d5359'; c.lineWidth = 3; c.beginPath(); c.moveTo(N.x, N.y - 6 * k); c.lineTo(N.x, N.y - (down ? 0 : 1.2 + ny * 0.8) * k); c.stroke();
       c.fillStyle = down ? '#c8343a' : '#4d5359'; c.beginPath(); c.arc(N.x, N.y, 2.5, 0, 7); c.fill();
+      }
       // durum yazısı
-      c.fillStyle = 'rgba(0,0,0,0.6)'; c.font = T.font(12, 600);
-      c.fillText(`${machineType === 'overlok' ? 'Overlok' : machineType === 'sanayi' ? 'Sanayi makinesi' : 'Ev makinesi'} · ayak ${S.foot === 'down' ? 'inik' : 'KALKIK'} · iğne ${S.needleDown ? 'aşağıda' : 'yukarıda'}${S.under ? ' · ALT TARAF' : ''}${geo.note ? ' · ' + geo.note : ''}`, 12, 20);
-      if (S.halted) { c.fillStyle = 'rgba(200,52,58,0.9)'; c.font = T.font(18, 700); c.fillText('MAKİNE DURDU', 12, 46); }
-      // ilerleme
-      const prog = progress(); c.fillStyle = 'rgba(0,0,0,0.15)'; c.fillRect(12, board.h - 16, board.w - 24, 6); c.fillStyle = '#2f7d48'; c.fillRect(12, board.h - 16, (board.w - 24) * prog, 6);
+      const stTxt = (`${machineType === 'overlok' ? 'Overlok' : machineType === 'sanayi' ? 'Sanayi makinesi' : 'Janome 1522 · ' + set.pat} · ayak ${S.foot === 'down' ? 'inik' : 'KALKIK'} · iğne ${S.needleDown ? 'aşağıda' : 'yukarıda'}${S.under ? ' · ALT TARAF' : ''}${geo.note ? ' · ' + geo.note : ''}`);
+      const prog = progress();
+      const html = `<span>${stTxt}${m.power === false ? ' · <b>GÜÇ KAPALI</b>' : ''}</span>${S.halted ? '<b class="stop">MAKİNE DURDU</b>' : ''}<i style="width:${Math.round(prog * 100)}%"></i>`;
+      if (statusEl._h !== html) { statusEl.innerHTML = html; statusEl._h = html; }
     };
     const shade = (hex, amt) => { const n = parseInt(hex.slice(1), 16); const f = (v) => T.clamp(v + amt, 0, 255); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
     const threadCol = () => { const n = parseInt(fab.renk.slice(1), 16); const lum = ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11); return lum > 120 ? '#7a1f2b' : '#f3e7c9'; };
@@ -222,26 +232,51 @@
     // ---------- dikiş fiziği ----------
     const maxRate = () => (machineType === 'sanayi' ? 16 : machineType === 'overlok' ? 14 : 10);
     board.animate = true;
+    const sync3d = () => {
+      if (!board.s3) return; const js = J.state;
+      js.wheel = S.pedal > 0 || !S.needleDown ? S.phase * 2 * Math.PI : Math.PI;
+      js.foot = S.foot; js.rev = S.rev; js.tension = set.gerg; js.pattern = Math.max(0, J.PATTERNS.indexOf(set.pat)); js.len = set.ss ? 'SS' : set.boy; js.width = set.en; js.bh = set.bhLever;
+      J.update(); J.refreshThread(); if (T.Atelier.pedal) T.Atelier.pedal.rotation.x = -0.12 + S.pedal * 0.2;
+    };
     board.update = (dt) => {
+      sync3d();
       if (S.halted || !S.running) return;
+      if (S.pedal > 0 && m.power === false) { S.pedal = 0; pedal.firstChild.style.height = '0%'; L.say('Makine çalışmıyor: <b>güç kapalı</b>. Paneldeki "Gücü aç" düğmesine bas.', 'warn'); return; }
       if (S.pedal <= 0) return;
       if (S.foot === 'up') { if (!S.footWarned) { S.footWarned = true; return halt('ayak'); } return; }
       const rate = Math.pow(S.pedal, 1.4) * maxRate();
       S.phase += rate * dt;
-      if (op.ilik && S.ilikStep === 0) { S.phase = 0; L.say('İlik programında önce <b>adım 1</b>\'i seç.', 'warn'); S.pedal = 0; return; }
       while (S.phase >= 1) { S.phase -= 1; stitch(rate); if (S.halted) break; }
       if (Math.random() < dt * 6) T.beep(machineType === 'sanayi' ? 140 : 110 + rate * 8, 0.02, 'sawtooth', 0.012);
     };
+    const ilikAuto = () => {
+      if (!op.ilik) return;
+      const L_ = set.button ? geo.ilik : 3.2; S.ilikLen = L_;
+      if (!set.bhLever || set.pat !== 'ilik') { S.ilikStep = 1; return; }
+      const lg = S.ilikLog;
+      if (S.ilikStep === 0) S.ilikStep = 2;
+      else if (S.ilikStep === 2 && lg[2] >= 6) S.ilikStep = 1;
+      else if (S.ilikStep === 1 && lg[1] * 0.045 >= L_) S.ilikStep = 4;
+      else if (S.ilikStep === 4 && lg[4] >= 6) S.ilikStep = 3;
+      else if (S.ilikStep === 3 && lg[3] * 0.045 >= L_) { S.ilikStep = 5; S.ilikDone = true; }
+      else if (S.ilikStep === 5) { S.ilikOver = (S.ilikOver || 0) + 1; }
+    };
     const stitch = (rate) => {
+      ilikAuto();
       const len = (op.ilik ? (S.ilikStep === 2 || S.ilikStep === 4 ? 0 : 0.045) : (machineType === 'overlok' ? 0.3 : set.boy / 10)) * (fab.esnek && machineType !== 'overlok' ? 1 : 1);
       const f = fwd(); const a = S.Pn; let rev = S.rev && machineType !== 'overlok' && !op.ilik;
-      let b = op.ilik && S.ilikStep === 3 ? T.sub(a, T.mul(f, 0.045)) : rev ? T.sub(a, T.mul(f, len)) : T.add(a, T.mul(f, len));
+      let b = op.ilik && (S.ilikStep === 3 || S.ilikStep === 5) ? T.sub(a, T.mul(f, S.ilikStep === 5 ? 0 : 0.045)) : rev ? T.sub(a, T.mul(f, len)) : T.add(a, T.mul(f, len));
       // kayma
       const slip = fab.kayma * (S.pins.length ? 0.35 : 1) * (0.5 + rate / maxRate());
       S.th += T.rnd(-1, 1) * 0.006 * slip;
       S.count++;
       // arızalar
       const fl = m.faults;
+      if (fl.includes('debriyaj')) return halt('debriyaj');
+      if (fl.includes('kutu')) return halt('kutu');
+      if (fl.includes('ipOnde') && S.count === 2) return halt('ipOnde');
+      if (fl.includes('vida') && S.count > 10 + Math.random() * 12) return halt('vida');
+      if (fl.includes('mekik') && S.count > 5 + Math.random() * 8) return halt('mekik');
       if (fl.includes('disk') && S.count > 4 + Math.random() * 5) return halt('disk');
       if (fl.includes('kol') && S.count > 1) return halt('kol');
       if (fl.includes('kolAlt') && S.count === 1 && Math.random() < 0.5) return halt('kol');
@@ -258,18 +293,19 @@
       if (fab.esnek && !nd.top) skip += 0.2;
       if (m.needleWear > 80) skip += 0.08;
       if (m.lint > 50) skip += 0.05;
+      if (set.basinc !== need.basinc && machineType === 'ev') { S.th += T.rnd(-1, 1) * 0.004; }
       const isSkip = Math.random() < skip;
       // dikiş tipi
-      const zig = !op.ilik && set.dikis === 'zikzak' && machineType === 'ev';
+      const zig = !op.ilik && (set.dikis === 'zikzak' || set.dikis === 'zikzak3' || set.dikis === 'orme') && machineType === 'ev';
       if (zig || op.ilik) {
-        const w = op.ilik ? (S.ilikStep === 2 || S.ilikStep === 4 ? 0.45 : 0.2) : set.en / 10;
+        const w = op.ilik ? (S.ilikStep === 2 || S.ilikStep === 4 || S.ilikStep === 5 ? 0.45 : 0.2) : set.en / 10;
         const side = T.rot(P(1, 0), -S.th); const off = (S.count % 2 ? 1 : -1) * w / 2;
         const lateral = op.ilik ? (S.ilikStep === 1 ? -0.12 : S.ilikStep === 3 ? 0.12 : 0) : 0;
         const pa = T.add(a, T.mul(side, lateral)); const pb = T.add(T.add(b, T.mul(side, off + lateral)), P(0, 0));
         S.stitches.push({ a: S.lastZ || pa, b: pb, zig: true, rev, skip: isSkip, mid: b, step: S.ilikStep });
         S.lastZ = pb;
       } else S.stitches.push({ a, b, rev, skip: isSkip, ov: machineType === 'overlok', loop: fl.includes('yay') && Math.random() < 0.3 });
-      if (op.ilik) S.ilikLog[S.ilikStep]++;
+      if (op.ilik && S.ilikStep >= 1 && S.ilikStep <= 4) S.ilikLog[S.ilikStep]++;
       S.Pn = b;
       if (S.oilLeft > 0) S.oilLeft--;
       // tüketim
@@ -279,9 +315,14 @@
 
     // ---------- arızalar ve teşhis ----------
     const FAULTS = {
+      debriyaj: { t: 'Volan dönüyor ama iğne hareket etmiyor', s: 'Motor çalışıyor, iğne yerinde duruyor.', opts: ['Masura sarma mili sağda kalmış (debriyaj ayrık)', 'Güç kapalı', 'İğne kırık', 'Baskı ayağı kalkık'], c: 0, fix: [], clear: 'debriyaj' },
+      kutu: { t: 'Makine kilitlendi!', s: 'Mekik bölgesinden sert bir takırtı geldi, volan dönmüyor.', opts: ['Masura kutusu boynuzu yuvasına oturmamış', 'Üst gerginlik fazla', 'Dikiş boyu kısa', 'Kumaş kalın'], c: 0, fix: ['masura', 'alt'] },
+      ipOnde: { t: 'Üst iplik başlarken koptu', s: 'Dikişe başlar başlamaz üst iplik koptu.', opts: ['İplikler başlarken ayağın altından arkaya alınmamış', 'Masura dolu', 'Ayak basıncı 3', 'Desen yanlış'], c: 0, fix: ['iplik', 'alt'], clear: 'ipOnde' },
+      vida: { t: 'İğne düştü ve kırıldı!', s: 'Birkaç ilmekten sonra iğne kelepçeden kaydı.', opts: ['İğne kelepçe vidası gevşek', 'Üst gerginlik çok sıkı', 'Kumaş ince', 'Dikiş boyu uzun'], c: 0, fix: ['igne', 'iplik', 'alt'] },
+      mekik: { t: 'Gürültülü çalışma, sonra sıkışma', s: 'Makine tıkırdadı ve kilitlendi.', opts: ['Mekik yuvası yanlış takılmış', 'İğne kalın', 'İplik ince', 'Ayak basıncı düşük'], c: 0, fix: ['bakim', 'masura', 'alt'] },
       ayak: { t: 'Ayak kalkıkken pedala bastın!', s: 'İğne inip kalktı ama kumaş ilerlemedi; altta iplik birikti. Baskı ayağı kalkıkken üst iplik gerginliği de devre dışıdır.', opts: null, fix: [] },
       disk: { t: 'Kumaşın altında iplik yumağı (kuş yuvası)!', s: 'Makine kilitlendi. Kumaşın altına bak.', opts: ['Üst iplik gerginlik disklerine oturmamış', 'Alt iplik bitti', 'İğne kör olmuş', 'Dikiş boyu çok kısa'], c: 0, fix: ['iplik', 'alt'], wiki: 'kusYuvasi' },
-      kol: { t: 'Üst iplik iğneden çıktı!', s: 'İlk birkaç ilmekte iplik iğne deliğinden kaçtı.', opts: ['Masura ters takılmış', 'İplik kolundan geçmemiş ya da kol aşağıdayken başlanmış', 'Gerginlik çok yüksek', 'Kumaş kaygan'], c: 1, fix: ['iplik', 'alt'], wiki: 'ipGecir' },
+      kol: { t: 'Üst iplik iğneden çıktı!', s: 'İlk birkaç ilmekte iplik iğne deliğinden kaçtı.', opts: ['Masura ters takılmış', 'İplik kolundan geçmemiş ya da kol en üstte değilken geçirilmiş', 'Gerginlik çok yüksek', 'Kumaş kaygan'], c: 1, fix: ['iplik', 'alt'], wiki: 'ipGecir' },
       masura: { t: 'Masura yuvasında sıkışma!', s: 'Makine ağırlaştı ve durdu. Mekik yuvasından takırtı geliyor.', opts: ['Masura fazla doldurulmuş', 'Üst iplik yanlış', 'İğne ters', 'Ayak basıncı düşük'], c: 0, fix: ['masura', 'alt'], wiki: 'masura' },
       kopma: { t: 'Üst iplik koptu!', s: 'İplik bir yerde sürtünüp koptu.', opts: ['Bir kılavuzdan geçmemiş, iplik sürtünüyor', 'Masura boş', 'Dikiş uzun', 'Ayak inik'], c: 0, fix: ['iplik', 'alt'] },
       bitti: { t: 'Alt iplik bitti.', s: 'Masura boşaldı; dikiş tek iplik kaldı.', opts: null, fix: ['masura', 'alt'] },
@@ -300,6 +341,7 @@
         if (F.fix.includes('alt')) m.bobbinUp = false;
         if (code === 'masura') { m.bobbin = 0; m.overfill = false; m.bobbinIn = false; }
         if (code === 'bitti') { m.bobbinIn = false; }
+        if (F.clear) m.faults = m.faults.filter((x) => x !== F.clear);
         T.save();
         resolve({ redo: true, fix: F.fix, fault: code });
       };
@@ -340,9 +382,15 @@
       geo.pivots.forEach((pi) => { const cp = geo.path[pi]; const d = Math.min(...pts.map((q) => T.dist(q, cp))); if (d > 0.35) { pen += 6; notes.push(`Bir köşe ${d > 0.8 ? 'yuvarlandı' : 'tam dönülmedi'} (${T.fmt(d)} cm). İğne aşağı → ayak yukarı → çevir.`); } });
       // ayarlar
       const setNotes = [];
+      if (machineType === 'ev') {
+        if (set.basinc !== need.basinc) { pen += 6; setNotes.push(`Ayak basıncı ${need.basinc} olmalıydı (kılavuz: normal 3; kadife ve çok esneyen örmede 1). Kumaş kaydı.`); }
+        if (m.faults.includes('masuraGerginlik')) { pen += 12; setNotes.push('Alt tarafta gevşek ilmekler: alt iplik masura kutusunun yarığından ve gerginlik yayının altından geçmemiş.'); }
+        if (m.faults.includes('kuyruk')) { pen += 4; setNotes.push('Masuranın başındaki iplik ucu kesilmemiş; uç dikişe karıştı.'); m.faults = m.faults.filter((x) => x !== 'kuyruk'); }
+        if (S.bentRisk) { pen += 6; setNotes.push('Desen/en düğmesini iğne kumaştayken çevirdin: kılavuz uyarır, iğne eğilebilir.'); }
+      }
       if (!op.ilik && machineType === 'ev') {
         if (set.dikis !== need.dikis) { pen += 15; setNotes.push(`Dikiş tipi ${STITCH[need.dikis]} olmalıydı${fab.esnek && need.dikis === 'zikzak' ? ' (örme kumaş esnemeli)' : ''}.`); }
-        if (set.boy < need.boy[0] - 0.05 || set.boy > need.boy[1] + 0.05) { pen += 8; setNotes.push(`Dikiş boyu ${T.fmt(need.boy[0])}–${T.fmt(need.boy[1])} mm arası olmalıydı (sen ${T.fmt(set.boy)}).`); }
+        if (!set.ss && (set.boy < need.boy[0] - 0.05 || set.boy > need.boy[1] + 0.05)) { pen += 8; setNotes.push(`Dikiş boyu ${T.fmt(need.boy[0])}–${T.fmt(need.boy[1])} mm arası olmalıydı (sen ${T.fmt(set.boy)}).`); }
         if (need.dikis === 'zikzak' && (set.en < need.en[0] - 0.05 || set.en > need.en[1] + 0.05)) { pen += 6; setNotes.push(`Zikzak eni ${T.fmt(need.en[0])}–${T.fmt(need.en[1])} mm olmalıydı.`); }
       }
       if (machineType !== 'overlok') {
@@ -361,14 +409,17 @@
       if (S.pins.length) notes.push('Toplu iğneleri çıkarmayı unutma!');
       // ilik
       if (op.ilik) {
-        const lg = S.ilikLog; const b1 = lg[1] * 0.045, b3 = lg[3] * 0.045; const target = geo.ilik;
-        const order = S.ilikOrder.join(''); if (order !== '1234') { pen += 20; notes.push('Adım sırası 1 → 2 → 3 → 4 olmalı.'); }
-        if (Math.abs(b1 - target) > 0.2) { pen += 15; notes.push(`Sol kenar ${T.fmt(b1)} cm; ilik boyu ${T.fmt(target)} cm olmalıydı.`); }
-        if (Math.abs(b3 - b1) > 0.2) { pen += 12; notes.push('Sağ ve sol kenar eşit değil.'); }
-        if (lg[2] < 4 || lg[4] < 4) { pen += 12; notes.push('Punterizler (uç dikişleri) az: ilik yırtılır. Her uçta 5-6 ilmek.'); }
+        const lg = S.ilikLog; const target = geo.ilik;
+        if (set.pat !== 'ilik') { pen += 30; notes.push('Desen düğmesi ilik (▯) konumunda değildi.'); }
+        if (set.ayak !== 'ilik') { pen += 20; notes.push('Otomatik ilik ayağı (R) takılmalıydı.'); }
+        if (!set.bhLever) { pen += 35; notes.push('İlik kolunu sonuna kadar aşağı çekmedin: makine sadece tek sıra dikti.'); }
+        if (!set.button) { pen += 15; notes.push(`Düğmeyi ayağın arkasındaki tutucuya koymadın: ilik boyu düğmeye göre ayarlanmadı (${T.fmt(S.ilikLen || 3.2)} cm oldu, ${T.fmt(target)} cm olmalıydı).`); }
+        if (!S.ilikDone) { pen += 25; notes.push('İlik tamamlanmadı: ön punteriz → sol sıra → arka punteriz → sağ sıra.'); }
+        if ((S.ilikOver || 0) > 6) { pen += 8; notes.push('Bitiş noktasında durmadın; punteriz üst üste bindi.'); }
         cov = 1; sum = 0;
       }
       let base = op.ilik ? 100 : T.scoreErr(mean, 0.12, 0.65);
+      if (op.ilik && (set.boy < 0.5 || set.boy > 1.05)) { pen += 8; notes.push('İlik sıklığı için dikiş boyu 0,5–1 olmalı.'); }
       const covF = cov >= 0.97 ? 1 : cov;
       let score = T.clamp(base * covF - pen + (machineType === 'sanayi' ? 8 : 0), 0, 100);
       return { score, mean, signed, cov, notes: notes.concat(setNotes), skips };
@@ -392,20 +443,27 @@
       const mach = [{ v: 'ev', l: 'Ev makinesi' }]; if (T.S.owned.sanayi && need.dikis === 'duz' && !isEdge) mach.push({ v: 'sanayi', l: 'Sanayi' }); if (useOv) mach.splice(0, 1, { v: 'overlok', l: 'Overlok' });
       if (mach.length > 1) L.controls.append(T.h('div', { class: 'lbl', text: 'Makine' }), T.seg(mach, machineType, (v) => { machineType = v; renderPanel(); board.dirty = true; }));
       if (machineType === 'ev') {
-        const stitchOpts = op.ilik ? [{ v: 'ilik', l: 'İlik' }] : [{ v: 'duz', l: 'Düz' }, { v: 'zikzak', l: 'Zikzak' }];
-        if (op.ilik) set.dikis = 'ilik';
-        L.controls.append(T.h('div', { class: 'lbl', text: 'Dikiş' }), T.seg(stitchOpts, set.dikis, (v) => { set.dikis = v; renderPanel(); }));
-        if (!op.ilik) L.controls.append(T.slider('Dikiş boyu', 0.5, 5, 0.1, set.boy, (v) => { set.boy = v; }, (v) => T.fmt(v) + ' mm'));
-        if (set.dikis === 'zikzak') L.controls.append(T.slider('Zikzak eni', 0, 7, 0.5, set.en, (v) => { set.en = v; }, (v) => T.fmt(v) + ' mm'));
+        const warnNeedle = () => { if (S.needleDown || (S.phase > 0.2 && S.phase < 0.8)) { S.bentRisk = true; T.toast('Dikkat: düğmeyi iğne yukarıdayken çevir!', 'warn'); } };
+        const pats = [{ v: 'B/A', l: 'B/A düz' }, { v: 'C', l: 'C zikzak' }, { v: 'D', l: 'D üçlü' }, { v: 'G', l: 'G örme' }, { v: 'ilik', l: '▯ ilik' }];
+        L.controls.append(T.h('div', { class: 'lbl', text: 'Desen seçme düğmesi' }), T.seg(pats, set.pat, (v) => { warnNeedle(); set.pat = v; set.dikis = PAT2D[v] || 'duz'; renderPanel(); }));
+        L.controls.append(T.h('div', { class: 'muted', text: J ? J.PATTERN_INFO[set.pat] || '' : '' }));
+        L.controls.append(T.slider('Dikiş boyu düğmesi', 0, 4, 0.25, set.boy, (v) => { set.boy = v; set.ss = false; }, (v) => T.fmt(v, 2)));
+        const ssCb = T.h('input', { type: 'checkbox', id: 'sew-ss' }); ssCb.checked = !!set.ss; ssCb.addEventListener('change', () => { set.ss = ssCb.checked; });
+        L.controls.append(T.h('label', { class: 'check' }, ssCb, T.h('span', { text: 'S.S. (streç dikiş konumu)' })));
+        L.controls.append(T.slider('Dikiş eni düğmesi', 0, 5, 0.5, set.en, (v) => { warnNeedle(); set.en = v; }, (v) => T.fmt(v)));
+        L.controls.append(T.h('div', { class: 'lbl', text: 'Ayak basınç düğmesi (sol yan)' }), T.seg([1, 2, 3].map((n) => ({ v: n, l: String(n) })), set.basinc, (v) => { set.basinc = v; }));
       }
       if (machineType !== 'overlok') {
         L.controls.append(T.slider('Üst gerginlik', 0, 9, 0.5, set.gerg, (v) => { set.gerg = v; board.dirty = true; }, (v) => T.fmt(v)));
-        const feet = [{ v: 'duz', l: 'Düz' }, { v: 'fermuar', l: 'Fermuar' }]; if (T.S.owned.gizliAyak) feet.push({ v: 'gizliFermuar', l: 'Gizli fermuar' }); if (op.ilik) feet.push({ v: 'ilik', l: 'İlik' });
+        const feet = [{ v: 'duz', l: 'A zikzak' }, { v: 'fermuar', l: 'E fermuar' }, { v: 'ilik', l: 'R ilik' }]; if (T.S.owned.gizliAyak) feet.push({ v: 'gizliFermuar', l: 'Gizli fermuar' });
         L.controls.append(T.h('div', { class: 'lbl', text: 'Baskı ayağı' }), T.seg(feet, set.ayak, (v) => { if (S.foot === 'down') { T.toast('Ayak değiştirmek için önce ayağı kaldır.', 'warn'); renderPanel(); return; } set.ayak = v; board.dirty = true; }));
       } else L.controls.append(T.slider('Diferansiyel', 0.7, 2, 0.1, set.dif, (v) => { set.dif = v; }, (v) => T.fmt(v)));
       if (op.ilik) {
-        L.controls.append(T.h('div', { class: 'lbl', text: 'İlik programı (iğne yukarıdayken değiştir)' }), T.seg([1, 2, 3, 4].map((n) => ({ v: n, l: String(n) })), S.ilikStep, (v) => { if (S.ilikOrder[S.ilikOrder.length - 1] !== v) S.ilikOrder.push(v); S.ilikStep = v; }));
+        L.controls.append(T.h('div', { class: 'lbl', text: 'Tek adımlı ilik' }), T.h('div', { class: 'row' },
+          T.btn(set.button ? '✓ Düğme tutucuda' : 'Düğmeyi ayağın tutucusuna koy', () => { if (set.ayak !== 'ilik') { T.toast('Önce R ilik ayağını tak.', 'warn'); return; } set.button = true; renderPanel(); }, 'ghost'),
+          T.btn(set.bhLever ? '✓ İlik kolu aşağıda' : 'İlik kolunu aşağı çek', () => { set.bhLever = true; renderPanel(); }, 'ghost')));
       }
+      if (m.power === false) L.controls.append(T.btn('Gücü aç', () => { m.power = true; T.save(); renderPanel(); }, 'primary'));
       const row = T.h('div', { class: 'row' });
       if (!op.ilik && !S.stitches.length) row.append(T.btn(S.pins.length ? 'İğneler takılı' : 'Toplu iğne tak', () => { if (S.pins.length) return; for (let s = 6; s < pathLen - 2; s += 7) S.pins.push(T.pointAt(geo.path, s).p); renderPanel(); board.dirty = true; L.say('İğneler takıldı. Ayağa yaklaşınca dokunarak çıkar! İğneye dikersen iğne kırılabilir.'); }, 'ghost'));
       if (m.faults.includes('yag') && !S.testSeam && !S.stitches.length) row.append(T.btn('Hurdada deneme dikişi', () => { S.testSeam = true; m.faults = m.faults.filter((x) => x !== 'yag'); S.oilLeft = 0; T.toast('Fazla yağ hurdaya çekildi.', 'good'); renderPanel(); }, 'ghost'));

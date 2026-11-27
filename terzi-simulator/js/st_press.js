@@ -7,7 +7,7 @@
     const tur = op.tur;
     const L = T.layout({ title: op.ad, station: 'İstasyon · Ütü', sub: fab.ad });
     T.mount(L.root);
-    const board = new T.Board(L.canvasWrap, { panZoom: false });
+    const board = new T.Board(L.canvasWrap, { panZoom: false, surface: T.Atelier && { center: [T.Atelier.IRON.x - 10, T.Atelier.IRON.y + 0.2, T.Atelier.IRON.z], width: 60, tilt: 66, px: 1100 } });
     const W = 32, H = 20; const view = () => board.fit({ x: 0, y: 0, w: W, h: H }, 24); board.onResize = view;
     const set = { isi: 2, buhar: false, bez: false };
     const S = { phase: tur === 'genel' ? 'press' : 'open', flaps: { l: 0, r: 0 }, fold: 0, heat: new Map(), slides: 0, scorch: [], shine: 0, water: 0, iron: null, down: false, last: null };
@@ -20,12 +20,11 @@
 
     board.draw = (c) => {
       const k = board.view.s; const S_ = (p) => board.toS(p);
-      c.fillStyle = '#3f4a56'; c.fillRect(0, 0, board.w, board.h);
+      board.bg(c, '#3f4a56');
       // ütü masası
-      c.fillStyle = '#d9d4c7'; c.beginPath(); c.roundRect(S_(P(-1, -1)).x, S_(P(-1, -1)).y, (W + 2) * k, (H + 2) * k, 14); c.fill();
+      if (!board.s3) { c.fillStyle = '#d9d4c7'; c.beginPath(); c.roundRect(S_(P(-1, -1)).x, S_(P(-1, -1)).y, (W + 2) * k, (H + 2) * k, 14); c.fill(); }
       const a = S_(P(1, 1)), b = S_(P(W - 1, H - 1));
-      c.fillStyle = fab.renk; c.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
-      c.strokeStyle = 'rgba(0,0,0,0.06)'; for (let x = a.x; x < b.x; x += Math.max(3, k * 0.5)) { c.beginPath(); c.moveTo(x, a.y); c.lineTo(x, b.y); c.stroke(); }
+      c.fillStyle = T.fabricFill(c, job.kumas, k, a.x, a.y); c.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
       if (tur === 'acik' || tur === 'pens') {
         const sx = S_(P(W / 2, 0)).x; c.strokeStyle = '#7a1f2b'; c.lineWidth = 2; c.setLineDash([4, 2]); c.beginPath(); c.moveTo(sx, a.y); c.lineTo(sx, b.y); c.stroke(); c.setLineDash([]);
         // dikiş payları (kanatlar)

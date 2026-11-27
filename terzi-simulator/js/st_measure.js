@@ -21,7 +21,23 @@
     const pacaTarget = isPaca ? (pacaReq ? pacaReq.h(B) : 5) : 0;
     const objW = cfg.obj ? cfg.obj.w : 45, objH = cfg.obj ? cfg.obj.h : 45;
 
+    // ---- 3D müşteri ----
+    const use3d = T.G3 && T.G3.on() && T.Body3D && !isObj;
+    let body3 = null, deco3 = null, az = 0;
+    if (use3d) {
+      const G = T.G3, A = T.Atelier; G.attach(L.canvasWrap);
+      board.cv.style.pointerEvents = 'none';
+      body3 = T.Body3D.build(B, { pants: isPaca }); body3.position.set(A.FIT.x, 8, A.FIT.z); G.scene.add(body3);
+      deco3 = new THREE.Group(); body3.add(deco3);
+      G.onCleanup(() => { G.scene.remove(body3); });
+    }
+    const cam3 = (v, ms = 800) => {
+      const G = T.G3, A = T.Atelier; const cy = 8 + B.s.boy * 0.52; const d = 250;
+      az = v === 'back' ? Math.PI : v === 'side' ? Math.PI / 2 : 0;
+      G.view([A.FIT.x + Math.sin(az) * d, cy + 12, A.FIT.z + Math.cos(az) * d], [A.FIT.x, cy, A.FIT.z], ms, 38);
+    };
     const fitView = () => {
+      if (use3d) { cam3(view); return; }
       if (view === 'obj') board.fit({ x: -objW / 2 - 12, y: -objH - 16, w: objW + 24, h: objH + 30 }, 20);
       else board.fit({ x: -55, y: -B.s.boy - 6, w: 110, h: B.s.boy + 12 }, 16);
     };
@@ -208,7 +224,21 @@
       c.fillStyle = '#fff'; c.font = T.font(13, 600); c.fillText('Mezura okuma: ' + T.fmt(r) + ' cm', x, y + h + 18);
     };
 
+    let deco3Key = '';
+    const sync3 = () => {
+      if (!use3d) return; const d = def(); const k = JSON.stringify([tieH, cur, idx, view]); if (k === deco3Key) return; deco3Key = k;
+      while (deco3.children.length) { const o = deco3.children.pop(); o.geometry && o.geometry.dispose(); }
+      if (tieH != null) deco3.add(T.Body3D.band(B, tieH, 0.5, { width: 0.45, color: '#c8343a' }));
+      if (cur && d) {
+        if (d.tip === 'circ' && cur.h != null) deco3.add(T.Body3D.band(B, cur.h, cur.t, { neck: !!d.neck }));
+        if ((d.tip === 'tie' || d.tip === 'level') && cur.h != null) { const r = new THREE.Mesh(new THREE.RingGeometry(d.tip === 'level' ? 2 : 18, d.tip === 'level' ? 32 : 19, 64), new THREE.MeshBasicMaterial({ color: d.tip === 'level' ? '#2b9be0' : '#c8343a', transparent: true, opacity: 0.55, side: THREE.DoubleSide })); r.rotation.x = -Math.PI / 2; r.position.y = cur.h; deco3.add(r); }
+        if (cur.a3 && cur.b3) deco3.add(T.Body3D.ribbon(cur.a3, cur.b3));
+        [cur.a3, cur.b3].forEach((p) => { if (!p) return; const m = new THREE.Mesh(new THREE.SphereGeometry(0.9, 16, 12), new THREE.MeshStandardMaterial({ color: '#f2c230', roughness: 0.4 })); m.position.copy(p); deco3.add(m); });
+      }
+      T.G3.dirty = true;
+    };
     board.draw = (c) => {
+      if (use3d) { sync3(); drawReadout(c); return; }
       c.fillStyle = '#efe6d8'; c.fillRect(0, 0, board.w, board.h);
       // ölçü cetveli (duvar)
       if (view !== 'obj') {
@@ -267,7 +297,7 @@
     const renderViews = () => {
       viewSeg.innerHTML = '';
       if (isObj) return;
-      viewSeg.append(T.h('div', { class: 'lbl', text: 'Görünüm' }), T.seg([{ v: 'front', l: 'Ön' }, { v: 'back', l: 'Arka' }, { v: 'side', l: 'Yan' }], view, (v) => { view = v; board.dirty = true; }));
+      viewSeg.append(T.h('div', { class: 'lbl', text: 'Görünüm' }), T.seg([{ v: 'front', l: 'Ön' }, { v: 'back', l: 'Arka' }, { v: 'side', l: 'Yan' }], view, (v) => { view = v; board.dirty = true; if (use3d) cam3(v); }));
     };
     const renderList = () => {
       listEl.innerHTML = '';
@@ -349,6 +379,33 @@
     };
 
     L.say(cfg.intro || 'Ölçüye başlamadan: müşteri rahat dursun, mezura bastırmasın, sarkmasın. Bir parmak sığacak kadar.');
+    // 3D giriş: kalem/fare vücuda dokunur, parmak döndürür/yakınlaştırır
+    if (use3d) {
+      const G = T.G3, A = T.Atelier, el = G.renderer.domElement; let tool = null; const touches = new Map();
+      const hit = (e) => { const h = G.pick(e.clientX, e.clientY, body3.userData.meshes, false); if (!h) return null; const l = body3.worldToLocal(h.point.clone()); return l; };
+      const info = (e, l) => ({ x: l.x, y: -l.y, sx: 0, sy: 0, p: e.pointerType === 'pen' ? (e.pressure || 0.01) : 0.5, type: e.pointerType, t: performance.now(), e });
+      const set3 = (l) => { if (cur && cur.drag) cur[cur.drag + '3'] = l.clone(); };
+      const isTool = (e) => e.pointerType === 'pen' || e.pointerType === 'mouse' || (T.S.settings.finger && touches.size === 0) || (!T.penSeen && e.pointerType === 'touch' && touches.size === 0);
+      const dn = (e) => {
+        if (e.target !== el) return; e.preventDefault(); if (e.pointerType === 'pen') T.penSeen = true;
+        if (isTool(e) && tool == null) { const l = hit(e); if (!l) { if (e.pointerType === 'touch') { touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); } return; } tool = e.pointerId; try { el.setPointerCapture(e.pointerId); } catch (_) {} board.onDown(info(e, l)); set3(l); board.dirty = true; return; }
+        touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      };
+      const mv = (e) => {
+        if (e.pointerId === tool) { const l = hit(e); if (l) { board.onMove(info(e, l)); set3(l); board.dirty = true; } return; }
+        if (touches.has(e.pointerId)) {
+          const pr = touches.get(e.pointerId); const dx = e.clientX - pr.x, dy = e.clientY - pr.y; touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          const cam = G.camera, tg = G.target; const off = cam.position.clone().sub(tg);
+          if (touches.size === 1) { const r = Math.hypot(off.x, off.z); az -= dx * 0.008; cam.position.set(tg.x + Math.sin(az) * r, cam.position.y - dy * 0.3, tg.z + Math.cos(az) * r); tg.y -= dy * 0.3; }
+          else if (touches.size === 2) { const o = [...touches.entries()].find(([k]) => k !== e.pointerId)[1]; const d0 = Math.hypot(pr.x - o.x, pr.y - o.y), d1 = Math.hypot(e.clientX - o.x, e.clientY - o.y); if (d0 > 10) { const k = d0 / d1; cam.position.copy(tg.clone().add(off.multiplyScalar(T.clamp(k, 0.9, 1.1)))); } }
+          cam.lookAt(tg); G.dirty = true;
+          const a = ((az % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); view = a < 0.8 || a > 5.5 ? 'front' : a > 2.3 && a < 4 ? 'back' : 'side';
+        }
+      };
+      const up = (e) => { if (e.pointerId === tool) { tool = null; board.onUp(); } touches.delete(e.pointerId); };
+      el.addEventListener('pointerdown', dn); el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+      G.onCleanup(() => { el.removeEventListener('pointerdown', dn); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); });
+    }
     setTimeout(() => { fitView(); startTask(); }, 30);
   });
 })();

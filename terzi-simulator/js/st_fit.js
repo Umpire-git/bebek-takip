@@ -26,8 +26,48 @@
     const view = () => isTop ? board.fit({ x: -40, y: -(B.napeH + 25), w: 80, h: 75 }, 16) : board.fit({ x: -45, y: -(B.waistH + 14), w: 90, h: B.waistH + 16 }, 16);
     board.onResize = view;
     let showFix = false;
+    // ---- 3D prova ----
+    const use3d = T.G3 && T.G3.on() && T.Body3D;
+    let body3 = null, garment3 = null;
+    const rebuild3 = () => {
+      if (!use3d) return; if (garment3) { body3.remove(garment3); garment3.traverse((o) => { o.geometry && o.geometry.dispose(); }); }
+      const zb = (id) => zones.find((z) => z.id === id); const gz = (id, d) => { const z = zb(id); return z ? z.g + (showFix ? fixDelta(z) : 0) : d; };
+      const mat = T.G3.fabricMat(job.kumas || 'pamuk', 1); const rings = [];
+      garment3 = new THREE.Group();
+      if (!isTop) {
+        const lenZ = zb('boy'); const len = lenZ ? gz('boy', 55) : 55; const wG = gz('bel', B.s.bel + 1.5), hG = gz('basen', B.s.basen + 4);
+        const lastik = job.gid === 'lastikEtek';
+        for (let h = B.waistH + 1.5; h >= B.waistH - len - 0.01; h -= 2) {
+          let C; if (lastik) C = h > B.waistH - 0.6 ? wG : hG; else if (h >= B.hipH) { const t = (B.waistH - h) / Math.max(1, B.waistH - B.hipH); C = T.lerp(wG, hG, Math.sin(T.clamp(t, 0, 1) * Math.PI / 2)); } else C = hG;
+          rings.push({ h, C });
+        }
+        const karin = zb('karin'); const fs = karin && !karin.ok && !(showFix && karin.diag === 'cekme') ? 0.06 : 0;
+        garment3.add(T.Body3D.cloth(B, rings, { mat, frontShorten: fs, N: lastik ? 80 : 64 }));
+      } else {
+        const bG = gz('gogus', B.s.gogus + 10), wG = gz('bel', B.s.bel + 6);
+        for (let h = B.armpitH + 1; h >= B.waistH - 4; h -= 2) { const C = h >= B.bustH ? bG * 0.97 : T.lerp(wG, bG, T.clamp((h - B.waistH) / (B.bustH - B.waistH), 0, 1)); rings.push({ h, C }); }
+        garment3.add(T.Body3D.cloth(B, rings, { mat }));
+        [-1, 1].forEach((sg) => { const strap = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.4, 18), mat); strap.position.set(sg * (B.neckHalf + 4), B.shTip.y + 2.2, 0); strap.rotation.z = sg * -0.32; garment3.add(strap); });
+        const om = zb('omuzD'); if (om && !om.ok && !(showFix && om.diag === 'cekme')) [-1, 1].forEach((sg) => { for (let i = 0; i < 3; i++) { const a = new THREE.Vector3(sg * (B.shTip.x - 3 - i * 1.6), B.shTip.y - 2, 6.5), b = new THREE.Vector3(sg * (B.halfW(B.armpitH) - 1), B.armpitH - 3 - i * 2.5, 8); const tb = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(a, b), 4, 0.18, 5), new THREE.MeshStandardMaterial({ color: '#000', transparent: true, opacity: 0.35 })); garment3.add(tb); } });
+      }
+      body3.add(garment3); T.G3.dirty = true;
+    };
+    if (use3d) {
+      const G = T.G3, A = T.Atelier; G.attach(L.canvasWrap); board.cv.style.pointerEvents = 'none';
+      body3 = T.Body3D.build(B, {}); body3.position.set(A.FIT.x, 8, A.FIT.z); G.scene.add(body3); G.onCleanup(() => G.scene.remove(body3));
+      const cy = 8 + (isTop ? B.bustH : B.hipH); let az = 0, dist = isTop ? 150 : 200;
+      const place = (ms) => G.view([A.FIT.x + Math.sin(az) * dist, cy + 15, A.FIT.z + Math.cos(az) * dist], [A.FIT.x, cy, A.FIT.z], ms, 36);
+      place(900);
+      const el = G.renderer.domElement; let last = null;
+      const dn = (e) => { if (e.target !== el) return; last = { x: e.clientX }; try { el.setPointerCapture(e.pointerId); } catch (_) {} };
+      const mv = (e) => { if (!last) return; az -= (e.clientX - last.x) * 0.008; last = { x: e.clientX }; place(0); };
+      const up = () => { last = null; };
+      el.addEventListener('pointerdown', dn); el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up);
+      G.onCleanup(() => { el.removeEventListener('pointerdown', dn); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); });
+    }
 
     board.draw = (c) => {
+      if (use3d) { if (T.S.owned.manken && !showFix) { zones.forEach((z, i) => { if (z.status !== 'ok') { c.fillStyle = 'rgba(200,52,58,0.9)'; c.font = T.font(13, 700); c.fillText('Manken: ' + z.ad + ' sorunlu', 16, 24 + i * 18); } }); } return; }
       const s = board.view.s; const S_ = (x, h) => board.toS(W(x, h));
       c.fillStyle = '#ece4d6'; c.fillRect(0, 0, board.w, board.h);
       // ayna çerçevesi
@@ -90,7 +130,7 @@
         if (z.diag === 'cekme') box.append(T.h('p', { class: 'muted', text: 'Düzeltme: kalıbı yeniden dengele (zaman alır, kısmen düzelir).' }));
         L.controls.append(box);
       });
-      L.controls.append(T.h('div', { class: 'row' }, T.btn(showFix ? 'Önceki hâl' : 'Düzeltmeyi önizle', () => { showFix = !showFix; renderPanel(); board.dirty = true; }, 'ghost'), T.btn('Uygula', finish, 'primary'), T.btn('Usta defteri', () => { const w = T.wiki('provaOku'); T.learn('provaOku'); T.modal({ title: w.b, body: `<p>${w.m}</p><p>${T.wiki('salma').m}</p>` }); }, 'ghost')));
+      L.controls.append(T.h('div', { class: 'row' }, T.btn(showFix ? 'Önceki hâl' : 'Düzeltmeyi önizle', () => { showFix = !showFix; renderPanel(); board.dirty = true; rebuild3(); }, 'ghost'), T.btn('Uygula', finish, 'primary'), T.btn('Usta defteri', () => { const w = T.wiki('provaOku'); T.learn('provaOku'); T.modal({ title: w.b, body: `<p>${w.m}</p><p>${T.wiki('salma').m}</p>` }); }, 'ghost')));
     };
     const finish = () => {
       if (zones.some((z) => !z.diag)) { T.toast('Her bölgeye teşhis koy.', 'warn'); return; }
@@ -115,6 +155,6 @@
       T.modal({ title: 'Prova · ' + T.grade(score), body: `<p>Teşhis: <b>${diagOk}/${zones.length}</b> · Son oturuş: <b>${Math.round(fitScore)}</b></p>${notes.length ? '<ul>' + notes.map((x) => `<li>${x}</li>`).join('') + '</ul>' : '<p>Müşteri aynada döndü, gülümsedi.</p>'}`, buttons: [{ label: 'Devam', value: true, primary: true }] })
         .then(() => resolve({ score, fitScore, diagScore, hours, zones }));
     };
-    setTimeout(() => { view(); renderPanel(); L.say(T.S.owned.manken ? 'Mankende önceden denedin; sorunlu bölgeler işaretli.' : 'Müşteriyi aynanın önünde çevir. Kırışıklıklar sana ne söylüyor?'); }, 40);
+    setTimeout(() => { view(); renderPanel(); rebuild3(); L.say(T.S.owned.manken ? 'Mankende önceden denedin; sorunlu bölgeler işaretli.' : 'Müşteriyi aynanın önünde çevir. Kırışıklıklar sana ne söylüyor?'); }, 40);
   });
 })();

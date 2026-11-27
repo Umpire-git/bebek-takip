@@ -25,11 +25,8 @@
   // Kumaş çizimi
   const drawFabric = (b, c, F) => {
     const a = b.toS(0, 0), e = b.toS(F.len, F.h);
-    c.fillStyle = F.fab.renk; c.fillRect(a.x, a.y, e.x - a.x, e.y - a.y);
-    // doku
-    c.strokeStyle = 'rgba(0,0,0,0.06)'; c.lineWidth = 1;
-    const st = Math.max(4, b.view.s * 0.8);
-    for (let x = a.x; x < e.x; x += st) { c.beginPath(); c.moveTo(x, a.y); c.lineTo(x, e.y); c.stroke(); }
+    if (b.s3) { c.fillStyle = 'rgba(0,0,0,0.22)'; c.fillRect(a.x + 3, a.y + 4, e.x - a.x, e.y - a.y); }
+    c.fillStyle = T.fabricFill(c, F.key, b.view.s, a.x, a.y); c.fillRect(a.x, a.y, e.x - a.x, e.y - a.y);
     if (F.fab.tuylu) { c.fillStyle = 'rgba(255,255,255,0.07)'; for (let x = a.x; x < e.x; x += 40) { c.beginPath(); c.moveTo(x, (a.y + e.y) / 2); c.lineTo(x + 14, (a.y + e.y) / 2 - 5); c.lineTo(x + 14, (a.y + e.y) / 2 + 5); c.fill(); } }
     // kenar (selvedge)
     c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(a.x, a.y, e.x - a.x, b.view.s * 1);
@@ -45,7 +42,7 @@
   const fabricOf = (job) => {
     const fab = T.FABRICS[job.kumas];
     const folded = !job.G.tekKat;
-    return { fab, folded, len: 320, h: folded ? fab.en / 2 : fab.en, avail: job.kumasMusteri ? job.kumasBoyu : null };
+    return { fab, key: job.kumas, folded, len: 320, h: folded ? fab.en / 2 : fab.en, avail: job.kumasMusteri ? job.kumasBoyu : null };
   };
 
   // ============== SERİM ==============
@@ -53,7 +50,7 @@
     const job = cfg.job; const F = fabricOf(job);
     const L = T.layout({ title: 'Kumaş serimi', station: 'İstasyon 3 · Serim', sub: F.fab.ad + (F.folded ? ' · ikiye katlı' : ' · tek kat') });
     T.mount(L.root);
-    const board = new T.Board(L.canvasWrap, { panZoom: true, minS: 1.2, maxS: 30 });
+    const board = new T.Board(L.canvasWrap, { panZoom: true, minS: 1.2, maxS: 30, surface: T.Atelier && { center: [T.Atelier.CUT.x, T.Atelier.CUT.y + 0.15, T.Atelier.CUT.z], width: 205, tilt: 62, px: 1500 } });
     const insts = T.makeInstances(job.draft.pieces, F.folded);
     // tepsiye diz
     let tx = 10; insts.forEach((it) => { const bb = T.bbox(it.local); it.x = tx - bb.x; it.y = F.h + 16 - bb.y; tx += bb.w + 8; });
@@ -84,12 +81,12 @@
     const usedLen = () => Math.max(0, ...insts.map((it) => T.bbox(T.instPoly(it))).filter((bb) => bb.y < F.h).map((bb) => bb.x2));
 
     board.draw = (c) => {
-      c.fillStyle = '#4a3a2c'; c.fillRect(0, 0, board.w, board.h);
+      board.bg(c, '#4a3a2c');
       drawFabric(board, c, F);
       const ty = board.toS(0, F.h + 8); c.fillStyle = 'rgba(255,255,255,0.5)'; c.font = T.font(12, 600); c.fillText('KALIP TEPSİSİ — parçaları kumaşa taşı', ty.x + 6, ty.y + 2);
       insts.forEach((it) => {
         const poly = T.instPoly(it); const bad = problems.has(it.id);
-        c.fillStyle = it === sel ? 'rgba(255,248,225,0.88)' : 'rgba(240,228,196,0.78)'; T.spath(board, c, poly, true); c.fill();
+        c.globalAlpha = it === sel ? 0.95 : 0.85; c.fillStyle = T.paperFill(c, board.view.s); T.spath(board, c, poly, true); c.fill(); c.globalAlpha = 1;
         c.strokeStyle = bad ? '#c8343a' : it === sel ? '#2b7bd6' : '#3a2410'; c.lineWidth = it === sel || bad ? 2.5 : 1.3; c.stroke();
         // düz boy oku
         const g0 = board.toS(xf(it, it.pc.grain[0])), g1 = board.toS(xf(it, it.pc.grain[1]));
@@ -152,7 +149,7 @@
     const job = cfg.job; const lay = cfg.layout; const F = lay.F; const insts = lay.insts;
     const L = T.layout({ title: 'Toplu iğne ve tebeşir', station: 'İstasyon 4 · İşaretleme', sub: F.fab.ad });
     T.mount(L.root);
-    const board = new T.Board(L.canvasWrap, { panZoom: true, minS: 1.2, maxS: 40 });
+    const board = new T.Board(L.canvasWrap, { panZoom: true, minS: 1.2, maxS: 40, surface: T.Atelier && { center: [T.Atelier.CUT.x, T.Atelier.CUT.y + 0.15, T.Atelier.CUT.z], width: 205, tilt: 62, px: 1500 } });
     const used = Math.max(...insts.map((it) => T.bbox(T.instPoly(it)).x2));
     const view = () => board.fit({ x: -3, y: -3, w: used + 8, h: F.h + 8 }, 10);
     board.onResize = view;
@@ -164,11 +161,11 @@
     const shownPoly = (it) => it.slip ? it.orig.map((p) => T.add(T.rot(T.sub(p, it.slip.c), it.slip.a), T.add(it.slip.c, it.slip.d))) : it.orig;
 
     board.draw = (c) => {
-      c.fillStyle = '#4a3a2c'; c.fillRect(0, 0, board.w, board.h);
+      board.bg(c, '#4a3a2c');
       drawFabric(board, c, F);
       insts.forEach((it) => {
         const poly = shownPoly(it);
-        c.fillStyle = 'rgba(240,228,196,0.55)'; T.spath(board, c, poly, true); c.fill(); c.strokeStyle = '#3a2410'; c.lineWidth = 1; c.stroke();
+        c.globalAlpha = 0.62; c.fillStyle = T.paperFill(c, board.view.s); T.spath(board, c, poly, true); c.fill(); c.globalAlpha = 1; c.strokeStyle = '#3a2410'; c.lineWidth = 1; c.stroke();
         it.pins.forEach((p) => { const q = board.toS(p); c.strokeStyle = '#ccc'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(q.x - 6, q.y - 6); c.lineTo(q.x + 6, q.y + 6); c.stroke(); c.fillStyle = '#e04b4b'; c.beginPath(); c.arc(q.x - 6, q.y - 6, 3, 0, 7); c.fill(); });
         if (mode === 'mark') marksOf(it).forEach((m) => { const q = board.toS(m.p); c.strokeStyle = it.marksDone.has(m.id) ? '#2f7d48' : '#2b7bd6'; c.lineWidth = 2; c.beginPath(); c.arc(q.x, q.y, 8, 0, 7); c.stroke(); if (m.pens && it.marksDone.has(m.id)) { c.strokeStyle = T.COL.chalk; T.spath(board, c, m.pens); c.stroke(); } });
         const need = pinsNeeded(it); const bb = T.bbox(poly); const q = board.toS(bb.x + bb.w / 2, bb.y + bb.h / 2);
@@ -259,7 +256,7 @@
     const F = tadilat ? null : cfg.layout.F; const insts = tadilat ? [] : cfg.layout.insts; const chalkStrokes = tadilat ? [] : cfg.chalk.strokes;
     const L = T.layout({ title: 'Kesim', station: 'İstasyon 5 · Kesim', sub: tadilat ? 'Paça' : F.fab.ad });
     T.mount(L.root);
-    const board = new T.Board(L.canvasWrap, { panZoom: true, minS: 1.2, maxS: 50 });
+    const board = new T.Board(L.canvasWrap, { panZoom: true, minS: 1.2, maxS: 50, surface: T.Atelier && { center: [T.Atelier.CUT.x, T.Atelier.CUT.y + 0.15, T.Atelier.CUT.z], width: 205, tilt: 62, px: 1500 } });
     const targets = tadilat ? cfg.lines.map((l, i) => ({ id: 'l' + i, ring: l.pts, open: true })) : insts.map((it) => ({ id: it.id, ring: [...it.orig, it.orig[0]], it }));
     const bbAll = T.bbox(targets.flatMap((t) => t.ring));
     const view = () => tadilat ? board.fit({ x: 0, y: bbAll.y - 25, w: 36, h: 50 }, 20) : board.fit({ x: -3, y: -3, w: bbAll.x2 + 8, h: F.h + 8 }, 10);
@@ -272,7 +269,7 @@
     }).concat((it.pc.marks || []).filter((m) => m.t === 'pens').flatMap((m) => [m.pts[0], m.pts[2]].map((q) => T.nearest(xf(it, q), [...it.orig, it.orig[0]]).q))));
 
     board.draw = (c) => {
-      c.fillStyle = '#4a3a2c'; c.fillRect(0, 0, board.w, board.h);
+      board.bg(c, '#4a3a2c');
       if (tadilat) {
         const leg = [P(5, -2), P(31, -2), P(31.5, 66), P(4.5, 66)].map((q) => board.toS(q)); c.fillStyle = '#58606e'; T.path(c, leg, true); c.fill();
         (cfg.drawn || []).forEach((l) => { if (l.kind === 'none') return; c.strokeStyle = l.kind === 'kesim' ? '#f4f8ff' : 'rgba(244,248,255,0.6)'; c.lineWidth = 2; T.spath(board, c, l.pts); c.stroke(); });
