@@ -53,14 +53,15 @@
     const cy = (r, h, mat, x, y, z, axis = 'y', name, seg = 32, parent) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), mat); if (axis === 'x') m.rotation.z = Math.PI / 2; if (axis === 'z') m.rotation.x = Math.PI / 2; m.position.set(x, y, z); return add(m, name, parent); };
 
     // gövde
-    rb(18, 7, 17, 1.6, white, 12.5, 3.5, 0);                    // sağ taban
-    rb(24, 6.4, 9, 1.8, white, -9, 3.6, 0.5, 'serbestKol');      // serbest kol
-    rb(12.5, 20, 16, 2.2, white, 15, 16, 0);                    // sütun
-    rb(42, 9.5, 12.5, 3.2, white, 0, 23.5, -0.5);               // üst kol
-    rb(12, 11.5, 14.5, 2.4, white, -15, 22.75, 0.2);            // kafa
+    const shell = (J.shellParts = []); const sh = (m) => { shell.push(m); return m; };
+    sh(rb(18, 7, 17, 1.6, white, 12.5, 3.5, 0));                    // sağ taban
+    sh(rb(24, 6.4, 9, 1.8, white, -9, 3.6, 0.5, 'serbestKol'));      // serbest kol
+    sh(rb(12.5, 20, 16, 2.2, white, 15, 16, 0));                    // sütun
+    sh(rb(42, 9.5, 12.5, 3.2, white, 0, 23.5, -0.5));               // üst kol
+    sh(rb(12, 11.5, 14.5, 2.4, white, -15, 22.75, 0.2));            // kafa
     // renkli ön panel
-    rb(27.5, 7.4, 0.6, 0.3, accent, 4.2, 23.5, 5.95);
-    rb(11, 12, 0.6, 0.3, accent, 15, 12.5, 8.05);
+    sh(rb(27.5, 7.4, 0.6, 0.3, accent, 4.2, 23.5, 5.95));
+    sh(rb(11, 12, 0.6, 0.3, accent, 15, 12.5, 8.05));
     // uzatma tablası (aksesuar kutusu)
     const ext = (J.ext = new THREE.Group()); grp.add(ext);
     rb(25, 6.9, 18.5, 1.6, white, -9, 3.45, 0, 'uzatmaTablasi', ext);
@@ -93,15 +94,14 @@
     const tw = (J.tensionWheel = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 1.3, 40), [new THREE.MeshStandardMaterial({ map: tensionTex(), roughness: 0.5 }), grey, grey]));
     tw.rotation.z = Math.PI / 2; tw.position.set(-11.2, 28.0, 4.3); add(tw, 'gerginlik');
     // iplik kolu yuvası ve kanallar
-    rb(1.2, 8, 0.4, 0.2, dark, -12.2, 23, 7.45);
-    rb(0.9, 9, 0.4, 0.2, dark, -9.6, 22.5, 7.45); rb(0.9, 6, 0.4, 0.2, dark, -14.6, 20.5, 7.45);
+    [rb(1.2, 8, 0.4, 0.2, dark, -12.2, 23, 7.45), rb(0.9, 9, 0.4, 0.2, dark, -9.6, 22.5, 7.45), rb(0.9, 6, 0.4, 0.2, dark, -14.6, 20.5, 7.45)].forEach((m) => { m.userData.slot = true; });
     const tl = (J.takeUp = new THREE.Group()); grp.add(tl);
     rb(1.6, 0.9, 1.6, 0.3, steel, 0, 0, 0, 'iplikKolu', tl); cy(0.25, 0.4, dark, -0.4, 0, 0.6, 'z', null, 12, tl);
     tl.position.set(-12.2, 23, 7.8);
     // gerginlik yayı tutucusu (U dönüşü)
     const cs = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.15, 8, 16, Math.PI), steel); cs.rotation.z = Math.PI; cs.position.set(-10.1, 18.3, 7.6); add(cs, 'yayTutucu');
     // ön kapak altı LED
-    const led = new THREE.Mesh(new THREE.PlaneGeometry(3, 1.2), new THREE.MeshBasicMaterial({ color: '#fff7e0' })); led.rotation.x = Math.PI / 2; led.position.set(-15, 16.9, 2.5); grp.add(led);
+    const led = new THREE.Mesh(new THREE.PlaneGeometry(3, 1.2), new THREE.MeshBasicMaterial({ color: '#fff7e0' })); led.rotation.x = Math.PI / 2; led.position.set(-15, 16.9, 2.5); grp.add(led); J.led = led;
     const ledL = new THREE.SpotLight('#fff3dd', 0.9, 40, 0.8, 0.6, 1.5); ledL.position.set(-15, 16.8, 3); ledL.target.position.set(-15, 0, 4); grp.add(ledL, ledL.target);
     // iğne mili, iğne kelepçesi, iğne
     const nb = (J.needleBar = new THREE.Group()); grp.add(nb);
@@ -152,16 +152,62 @@
     J.spoolPin = cy(0.35, 5, grey, 16.5, 30.6, -3.2, 'y', 'makaraPimi', 12);
     J.spool = cy(1.9, 5.2, new THREE.MeshStandardMaterial({ color: '#7a1f2b', roughness: 0.75 }), 16.5, 31.3, -3.2, 'y', 'makara', 24);
     J.bobbinTop = cy(1.05, 1.1, new THREE.MeshStandardMaterial({ color: '#d6d0c4', roughness: 0.5, metalness: 0.4 }), 8.8, 29.4, -3.4, 'y', null, 24);
-    const handle = new THREE.Mesh(new THREE.TorusGeometry(8, 0.7, 10, 32, Math.PI), dark); handle.rotation.set(-Math.PI / 2 + 1.4, 0, 0); handle.position.set(3, 28.2, -1.5); handle.scale.set(1, 1, 0.35); add(handle);
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(8, 0.7, 10, 32, Math.PI), dark); handle.rotation.set(-Math.PI / 2 + 1.4, 0, 0); handle.position.set(3, 28.2, -1.5); handle.scale.set(1, 1, 0.35); add(handle); sh(handle);
     // sağ yan: güç düğmesi
     rb(1.8, 1.2, 0.5, 0.2, dark, 21.3, 4.5, 3, 'gucDugmesi');
     // iplik (görsel)
     J.threadMat = new THREE.MeshStandardMaterial({ color: '#7a1f2b', roughness: 0.8 });
     J.thread = null;
 
-    J.group = grp; J.state = { wheel: 0, foot: 'down', rev: false, pattern: 0, len: 2.5, width: 0, tension: 4, ext: true, hook: false, threader: false, bh: false, spool: true, bobbinTop: false, spindleRight: false, caseIn: true };
+    J.group = grp; J.loadShell(); J.state = { wheel: 0, foot: 'down', rev: false, pattern: 0, len: 2.5, width: 0, tension: 4, ext: true, hook: false, threader: false, bh: false, spool: true, bobbinTop: false, spindleRight: false, caseIn: true };
     J.update();
     return J;
+  };
+
+  // Gerçek gövde: Sketchfab "AstraLux sewing machine" (slagperch3d, CC-BY 4.0). İğne bu modelin iğnesine hizalanır;
+  // modelin sabit iğne/ayağı küçük bir kutuda gizlenir, Janome'nin hareketli parçaları ve düğmeleri gövde yüzeylerine taşınır.
+  J.SHELL_OFF = { x: -3.5, y: -3.24, z: 3.85 };
+  J.loadShell = () => {
+    if (!T.Atelier || !T.Atelier.model) return;
+    const grp = J.group; const O = J.SHELL_OFF;
+    T.Atelier.model('sf/astralux', { w: 40, rot: -Math.PI / 2, x: O.x, y: O.y, z: O.z, parent: grp }).then((g) => {
+      if (!g) return;
+      // modelin iğne-ayak bölgesini gizleyen kırpma kutusu (Janome yerel koordinatı)
+      const inv = { value: new THREE.Matrix4() }, bmin = { value: new THREE.Vector3(-16.7, 7.12, 1.6) }, bmax = { value: new THREE.Vector3(-13.3, 13.3, 6.9) };
+      const on2 = (J.hookClipOn = { value: 0 }), min2 = { value: new THREE.Vector3(-17.7, 1.7, 11.5) }, max2 = { value: new THREE.Vector3(-12.3, 6.5, 18) };
+      g.traverse((o) => { if (!o.isMesh) return; const mats = Array.isArray(o.material) ? o.material : [o.material]; mats.forEach((m) => {
+        m.onBeforeCompile = (sh) => { sh.uniforms.uInv = inv; sh.uniforms.uMin = bmin; sh.uniforms.uMax = bmax; sh.uniforms.uOn2 = on2; sh.uniforms.uMin2 = min2; sh.uniforms.uMax2 = max2;
+          sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+          sh.fragmentShader = 'varying vec3 vWP; uniform mat4 uInv; uniform vec3 uMin; uniform vec3 uMax; uniform float uOn2; uniform vec3 uMin2; uniform vec3 uMax2;\n' + sh.fragmentShader.replace('void main() {', 'void main() { vec3 lp = (uInv * vec4(vWP, 1.0)).xyz; if (all(greaterThan(lp, uMin)) && all(lessThan(lp, uMax))) discard; if (uOn2 > 0.5) { vec2 d = (lp.xy - vec2(-15.0, 4.1)) / vec2(2.55, 2.55); if (dot(d, d) < 1.0 && lp.z > 11.5) discard; }'); };
+        m.needsUpdate = true; });
+        o.onBeforeRender = () => { inv.value.copy(grp.matrixWorld).invert(); }; });
+      J.shellParts.forEach((m) => { m.material = m.material.clone(); m.material.visible = false; }); // gizli ama dokunulabilir
+      grp.position.y -= O.y; // model tabanı masaya
+      // parçaları gerçek gövdeye taşı
+      const mv = (o, x, y, z) => { if (o) o.position.set(x, y, z); };
+      mv(J.wheel, 17.4, 19.8, 3.85); J.wheel.scale.setScalar(0.5); J.wheel.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.visible = false; } });
+      mv(J.hot.gucDugmesi, 14.75, 3, -0.2); J.hot.gucDugmesi.rotation.y = Math.PI / 2;
+      mv(J.dialPattern, 10.2, 13.6, 9.0); J.dialPattern.scale.setScalar(0.8);
+      mv(J.dialLen, 3.2, 21.6, 9.55); J.dialLen.scale.setScalar(0.8);
+      mv(J.dialWidth, 8.2, 21.6, 9.55); J.dialWidth.scale.setScalar(0.8);
+      mv(J.revLever, 12.6, 9.4, 9.2);
+      const top = 26.75;
+      mv(J.hot.iplikKilavuzu, -6, top - 0.15, 1.5); mv(J.hot.sariciKilavuzu, 2, top + 0.4, -5.6);
+      mv(J.spindle, 11.3, top + 1.6, -6.25); mv(J.stopper, 12.9, top - 0.3, -6.25); mv(J.bobbinTop, 11.3, top + 1.8, -6.25);
+      mv(J.spoolPin, 6.3, top + 2.4, -6.25); mv(J.spool, 6.3, top + 3.0, -6.25);
+      mv(J.tensionWheel, -8.4, 26.4, 6.6);
+      J.takeUpZ = 9.75; J.takeUp.position.z = J.takeUpZ;
+      grp.children.forEach((o) => { if (o.isMesh && o.userData.slot) o.position.z = 9.45; });
+      if (J.hot.yayTutucu) J.hot.yayTutucu.position.set(-10.1, 18.3, 9.7);
+      mv(J.lifter, -15, 17.6, -3.9);
+      mv(J.hot.basincDugmesi, -19.9, 22.5, 0); mv(J.hot.iplikKesici, -19.8, 15.6, 3.5);
+      mv(J.led, -15, 13.25, 3); 
+      J.hookArea.position.set(-15, 4.1, 13.7); J.hookCover.position.set(-15, 1.1, 15.6);
+      J.hookCover.children.forEach((m, i) => { if (i === 0) { m.scale.set(0.86, 0.85, 0.5); m.material = new THREE.MeshPhysicalMaterial({ color: '#e8e5e0', roughness: 0.4, clearcoat: 0.4 }); } else m.position.y = 4.55; });
+      J.ext.visible = false; J.state.extVisible = false;
+      if (J.plate) J.plate.position.y += 0.06;
+      J.shellLoaded = true; J.update(); J.refreshThread && J.refreshThread(); if (T.G3) T.G3.dirty = true;
+    });
   };
 
   // durum -> dönüşümler
@@ -180,6 +226,7 @@
     J.tensionWheel.rotation.x = -s.tension * 0.62;
     J.ext.position.x = s.ext ? 0 : -36; J.ext.position.z = s.ext ? 0 : 14; J.ext.visible = s.extVisible !== false;
     J.hookCover.rotation.x = s.hook ? 1.45 : 0;
+    if (J.hookClipOn) J.hookClipOn.value = s.hook ? 1 : 0;
     // masura mekiği: takılıyken yuvada; çıkarılınca öne alınır ve açık tarafı (masura) görünecek şekilde çevrilir
     if (s.caseIn !== false) { J.bobbinCase.position.copy(J.bcHome); J.bobbinCase.rotation.set(0, 0, 0); }
     else { J.bobbinCase.position.set(7, -2.9, 3.4); J.bobbinCase.rotation.set(Math.PI / 2, 0, 0.5); } // masada, masura yukarı bakıyor
@@ -197,16 +244,16 @@
   J.anchor = (name) => {
     const V = (x, y, z) => new THREE.Vector3(x, y, z);
     switch (name) {
-      case 'makara': return V(16.5, 32.5, -3.2);
-      case 'iplikKilavuzu': return V(-6, 29.1, -1);
-      case 'disk': return V(-9.6, 26.2, 7.8);
-      case 'yay': return V(-10.1, 17.8, 7.8);
-      case 'kol': return V(-12.6, J.takeUp.position.y, 8.4);
+      case 'makara': { const p = J.spool.position; return V(p.x, p.y + 1.4, p.z); }
+      case 'iplikKilavuzu': { const p = J.hot.iplikKilavuzu.position; return V(p.x, p.y + 0.5, p.z); }
+      case 'disk': { const p = J.tensionWheel.position; return V(p.x + 1.6, p.y - 1.8, p.z + 1.2); }
+      case 'yay': { const p = J.hot.yayTutucu.position; return V(p.x, p.y - 0.5, p.z + 0.2); }
+      case 'kol': return V(-12.6, J.takeUp.position.y, J.takeUp.position.z + 0.6);
       case 'kilavuz2': return V(J.NEEDLE.x - 0.3, J.needleBar.position.y + 1.1, J.NEEDLE.z + 0.8);
       case 'igne': return V(J.NEEDLE.x, J.needleBar.position.y - 3.4, J.NEEDLE.z + 0.2);
       case 'uc': return V(J.NEEDLE.x + 0.4, J.NEEDLE.bed + 0.1, J.NEEDLE.z - 4);
-      case 'sariciKilavuzu': return V(2, 29.1, -3.4);
-      case 'bobin': return V(J.bobbinTop.position.x, 29.4, -3.4);
+      case 'sariciKilavuzu': { const p = J.hot.sariciKilavuzu.position; return V(p.x, p.y + 0.5, p.z); }
+      case 'bobin': { const p = J.bobbinTop.position; return V(p.x, p.y, p.z); }
       default: return null;
     }
   };
