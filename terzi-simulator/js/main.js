@@ -25,11 +25,12 @@
   };
   const settings = () => {
     const root = T.h('div', { class: 'home' }); const col = T.h('section', { class: 'col wide' });
-    const tg = (lbl, key, desc) => { const cb = T.h('input', { type: 'checkbox', id: 'set-' + key }); cb.checked = !!T.S.settings[key]; cb.addEventListener('change', () => { T.S.settings[key] = cb.checked; T.save(); }); return T.h('label', { class: 'check' }, cb, T.h('span', { html: `<b>${lbl}</b><br><small>${desc}</small>` })); };
+    const tg = (lbl, key, desc) => { const cb = T.h('input', { type: 'checkbox', id: 'set-' + key }); cb.checked = !!T.S.settings[key]; cb.addEventListener('change', () => { T.S.settings[key] = cb.checked; T.save(); if (T.G3) T.G3.dirty = true; }); return T.h('label', { class: 'check' }, cb, T.h('span', { html: `<b>${lbl}</b><br><small>${desc}</small>` })); };
     const code = T.h('textarea', { class: 'savecode', id: 'savecode', rows: 4, placeholder: 'Kayıt kodu' });
     col.append(T.h('div', { class: 'eyebrow', text: 'Ayarlar' }), T.h('h2', { text: 'Ayarlar ve kayıt' }),
       tg('Parmakla çiz', 'finger', 'Apple Pencil yoksa aç: tek parmak çizer, iki parmak kaydırır/yakınlaştırır.'),
       tg('Ses', 'sound', 'Makine ve alet sesleri.'),
+      tg('Piksel grafik', 'pixel', '3D sahneyi piksel sanat tarzında çizer (kâğıt ve kumaş net kalır). Daha hafif çalışır.'),
       T.h('h3', { class: 'gh', text: 'Kayıt yedeği' }), T.h('p', { class: 'muted', text: 'Oyun bu cihazda otomatik kaydedilir. Başka cihaza taşımak veya yedeklemek için kodu kopyala; yüklemek için kodu yapıştırıp "Yükle"ye bas.' }),
       code,
       T.h('div', { class: 'row' },

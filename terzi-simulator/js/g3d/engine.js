@@ -77,11 +77,71 @@
       let need = G.dirty || G.anim > 0;
       if (G.tween) { stepTween(t); need = true; }
       G.frameFns.forEach((f) => { if (f(dt) === true) need = true; });
-      if (need) { G.dirty = false; r.render(G.scene, G.camera); }
+      if (need) { G.dirty = false; G.renderFrame(); }
     };
     requestAnimationFrame(loop);
   };
   G.frameFns = new Set(); G.anim = 0; G.dirty = true;
+
+  // ---- PİKSEL MODU: sahne düşük çözünürlükte, kontur + sıralı dither; çalışma yüzeyleri (kâğıt/kumaş) net kalır ----
+  const PX = { rt: null, quad: null, mat: null, depthMat: null };
+  G.pixelOn = () => !!(T.S && T.S.settings && T.S.settings.pixel);
+  const pixelSetup = (w, h) => {
+    if (!PX.rt || PX.rt.width !== w || PX.rt.height !== h) {
+      if (PX.rt) PX.rt.dispose();
+      PX.rt = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+      PX.rt.depthTexture = new THREE.DepthTexture(w, h); PX.rt.depthTexture.type = THREE.UnsignedIntType;
+    }
+    if (!PX.mat) {
+      PX.mat = new THREE.ShaderMaterial({
+        uniforms: { tC: { value: null }, tD: { value: null }, res: { value: new THREE.Vector2() }, near: { value: 2 }, far: { value: 6000 }, levels: { value: 22 } },
+        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+        fragmentShader: `uniform sampler2D tC; uniform sampler2D tD; uniform vec2 res; uniform float near; uniform float far; uniform float levels; varying vec2 vUv;
+          float lin(float d){ float z = d * 2.0 - 1.0; return 2.0 * near * far / (far + near - z * (far - near)); }
+          float bayer(vec2 p){ int x = int(mod(p.x, 4.0)); int y = int(mod(p.y, 4.0)); int i = x + y * 4;
+            float m[16]; m[0]=0.;m[1]=8.;m[2]=2.;m[3]=10.;m[4]=12.;m[5]=4.;m[6]=14.;m[7]=6.;m[8]=3.;m[9]=11.;m[10]=1.;m[11]=9.;m[12]=15.;m[13]=7.;m[14]=13.;m[15]=5.;
+            for (int k = 0; k < 16; k++) if (k == i) return m[k] / 16.0 - 0.5; return 0.0; }
+          void main(){
+            vec2 px = 1.0 / res; vec3 c = texture2D(tC, vUv).rgb;
+            float d = lin(texture2D(tD, vUv).r);
+            float dn = lin(texture2D(tD, vUv + vec2(0.0, px.y)).r), ds = lin(texture2D(tD, vUv - vec2(0.0, px.y)).r);
+            float de = lin(texture2D(tD, vUv + vec2(px.x, 0.0)).r), dw = lin(texture2D(tD, vUv - vec2(px.x, 0.0)).r);
+            float edge = max(max(dn - d, ds - d), max(de - d, dw - d)); // komşu daha uzaksa bu piksel nesnenin dış kenarı
+            c = pow(max(c, 0.0), vec3(1.0 / 2.2));
+            float th = 0.02 * d + 1.5; if (edge > th) c *= 0.55;
+            float g = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(vec3(g), c, 1.15); // hafif doygunluk
+            vec2 fp = floor(vUv * res); c = floor(c * levels + 0.5 + bayer(fp) * 0.3) / levels;
+            gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+          }`,
+        depthWrite: false, depthTest: false,
+      });
+      PX.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), PX.mat); PX.quad.frustumCulled = false;
+      PX.qScene = new THREE.Scene(); PX.qScene.add(PX.quad); PX.qCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+      PX.depthMat = new THREE.MeshBasicMaterial({ colorWrite: false });
+    }
+  };
+  G.renderFrame = () => {
+    const r = G.renderer;
+    if (!G.pixelOn()) { r.render(G.scene, G.camera); return; }
+    const sz = r.getDrawingBufferSize(new THREE.Vector2()); const scale = Math.max(2, Math.round((window.devicePixelRatio || 1) * 2.5));
+    const w = Math.max(64, Math.round(sz.x / scale)), h = Math.max(48, Math.round(sz.y / scale));
+    pixelSetup(w, h);
+    const crisp = []; G.scene.traverse((o) => { if (o.userData && o.userData.crisp && o.visible) crisp.push(o); });
+    // 1) düşük çözünürlüklü sahne (net yüzeyler hariç)
+    crisp.forEach((o) => { o.visible = false; });
+    const tm = r.toneMapping; r.setRenderTarget(PX.rt); r.clear(); r.render(G.scene, G.camera); r.setRenderTarget(null);
+    // 2) büyüt + kontur + dither
+    Object.assign(PX.mat.uniforms, {}); PX.mat.uniforms.tC.value = PX.rt.texture; PX.mat.uniforms.tD.value = PX.rt.depthTexture; PX.mat.uniforms.res.value.set(w, h); PX.mat.uniforms.near.value = G.camera.near; PX.mat.uniforms.far.value = G.camera.far;
+    const ac = r.autoClear; r.autoClear = false; r.clear(); r.toneMapping = THREE.NoToneMapping; r.render(PX.qScene, PX.qCam); r.toneMapping = tm;
+    // 3) net yüzeyler: önce tam çözünürlükte derinlik, sonra yüzeyler (ayak/iğne üstte kalsın)
+    if (crisp.length) {
+      r.clearDepth(); G.scene.overrideMaterial = PX.depthMat; const bg = G.scene.background; G.scene.background = null; r.render(G.scene, G.camera); G.scene.overrideMaterial = null;
+      const hidden = []; G.scene.traverse((o) => { if (o.isMesh && o.visible && !(o.userData && o.userData.crisp)) { let p = o, isC = false; while (p) { if (p.userData && p.userData.crisp) { isC = true; break; } p = p.parent; } if (!isC) { o.visible = false; hidden.push(o); } } });
+      crisp.forEach((o) => { o.visible = true; });
+      r.render(G.scene, G.camera); hidden.forEach((o) => { o.visible = true; }); G.scene.background = bg;
+    } else crisp.forEach((o) => { o.visible = true; });
+    r.autoClear = ac;
+  };
 
   // Tuvali bir kapsayıcıya bağla
   G.attach = (wrap) => {
@@ -146,7 +206,7 @@
     const mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: spec.rough != null ? spec.rough : 0.88, metalness: 0, alphaTest: 0.02 });
     if (spec.normal) { mat.normalMap = G.tex(spec.normal, { repeat: spec.normalRep || 4, srgb: false }); mat.normalScale = new THREE.Vector2(0.35, 0.35); }
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
-    mesh.rotation.x = -Math.PI / 2; mesh.receiveShadow = true; mesh.renderOrder = 2;
+    mesh.rotation.x = -Math.PI / 2; mesh.receiveShadow = true; mesh.renderOrder = 2; mesh.userData.crisp = true;
     G.scene.add(mesh);
     G.onCleanup(() => { G.scene.remove(mesh); mesh.geometry.dispose(); mat.dispose(); tex.dispose(); });
     const S = { mesh, tex, spec };
