@@ -428,6 +428,10 @@
 
   // Çizim yardımcıları
   T.path = (c, pts, close = false) => { if (!pts.length) return; c.beginPath(); c.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i].x, pts[i].y); if (close) c.closePath(); };
+  // pürüzsüz yol: noktaların ortalarından ikinci dereceden eğri (el titremesi kırık çizgi gibi görünmez)
+  T.spathSmooth = (b, c, pts) => { if (pts.length < 3) return T.spath(b, c, pts); const S = pts.map((q) => b.toS(q)); c.beginPath(); c.moveTo(S[0].x, S[0].y); for (let i = 1; i < S.length - 1; i++) { const mx = (S[i].x + S[i + 1].x) / 2, my = (S[i].y + S[i + 1].y) / 2; c.quadraticCurveTo(S[i].x, S[i].y, mx, my); } const l = S[S.length - 1]; c.lineTo(l.x, l.y); };
+  // kalem dengeleyici: hızlıyken az, yavaşken çok yumuşatır (one-euro benzeri)
+  T.stabilize = (st, raw, tMs) => { if (!st.s) { st.s = raw; st.t = tMs; return raw; } const dt = Math.max(1, tMs - st.t) / 1000; const v = Math.hypot(raw.x - st.s.x, raw.y - st.s.y) / dt; const a = Math.min(0.75, 0.22 + v / 160); st.s = { x: st.s.x + (raw.x - st.s.x) * a, y: st.s.y + (raw.y - st.s.y) * a }; st.t = tMs; return st.s; };
   T.spath = (b, c, pts, close = false) => { if (!pts.length) return; c.beginPath(); const s0 = b.toS(pts[0]); c.moveTo(s0.x, s0.y); for (let i = 1; i < pts.length; i++) { const s = b.toS(pts[i]); c.lineTo(s.x, s.y); } if (close) c.closePath(); };
   T.COL = {
     mat: '#1d4a3f', matLine: 'rgba(255,255,255,0.10)', matLine2: 'rgba(255,255,255,0.22)',

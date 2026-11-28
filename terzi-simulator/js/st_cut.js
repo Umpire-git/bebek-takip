@@ -174,7 +174,7 @@
       // tebeşir izleri
       const cw = Math.max(1.5, T.CHALKS[chalk].kalinlik * board.view.s);
       c.strokeStyle = 'rgba(240,248,255,0.92)'; c.lineWidth = cw; c.lineCap = 'round'; c.lineJoin = 'round';
-      [...strokes, cur].forEach((s) => { if (s && s.length > 1) { T.spath(board, c, s); c.stroke(); } });
+      [...strokes, cur].forEach((s) => { if (s && s.length > 1) { T.spathSmooth(board, c, s); c.stroke(); } });
       if (showGaps) { c.fillStyle = '#ff3b3b'; showGaps.forEach((p) => { const q = board.toS(p); c.beginPath(); c.arc(q.x, q.y, 3.5, 0, 7); c.fill(); }); }
     };
     let showGaps = null;
@@ -183,7 +183,7 @@
       const p = P(i.x, i.y);
       if (mode === 'pin') { const it = insts.find((k) => T.inPoly(p, k.orig)); if (!it) return; const d = T.nearest(p, [...it.orig, it.orig[0]]).d; if (d > 5) { T.toast('İğneyi kenara yakın, dikiş payı içine tak.', 'warn'); return; } it.pins.push(p); T.beep(1200, 0.02, 'triangle', 0.02); renderPanel(); return; }
       if (mode === 'mark') { insts.forEach((it) => marksOf(it).forEach((m) => { if (T.dist(m.p, p) < 1.6) { it.marksDone.add(m.id); T.beep(900, 0.02, 'sine', 0.03); } })); renderPanel(); return; }
-      cur = [p];
+      cur = [p]; stab = {}; T.stabilize(stab, p, i.t || performance.now());
       const it = instAt(p);
       if (it && !it.slip && it.pins.length < pinsNeeded(it)) {
         const k = (1 - it.pins.length / pinsNeeded(it)) * (0.5 + F.fab.kayma * 1.6);
@@ -191,7 +191,8 @@
         L.say('Kalıp kaydı! Yeterince toplu iğne takmamıştın. Çizgilerin bu parçada sapacak.', 'warn'); T.beep(180, 0.15, 'sawtooth', 0.03);
       }
     };
-    board.onMove = (i) => { if (cur) { const p = P(i.x, i.y); if (T.dist(p, cur[cur.length - 1]) > 0.1) cur.push(p); } };
+    let stab = {};
+    board.onMove = (i) => { if (cur) { const q = T.stabilize(stab, P(i.x, i.y), i.t || performance.now()); const p = P(q.x, q.y); if (T.dist(p, cur[cur.length - 1]) > 0.12) cur.push(p); } };
     board.onUp = () => { if (cur && cur.length > 1) strokes.push(cur); cur = null; showGaps = null; };
     board.onCancel = () => { cur = null; };
 
@@ -262,6 +263,7 @@
     const view = () => tadilat ? board.fit({ x: 0, y: bbAll.y - 25, w: 36, h: 50 }, 20) : board.fit({ x: -3, y: -3, w: bbAll.x2 + 8, h: F.h + 8 }, 10);
     board.onResize = view;
     const tool = T.S.owned.doner ? 'doner' : 'makas'; let curTool = 'makas';
+    const guideLines = tadilat ? (cfg.drawn || []).filter((l) => l.kind === 'kesim').map((l) => l.pts) : chalkStrokes;
     const cuts = []; let cur = null; let speedHits = 0; let lifts = 0; const notches = [];
     const notchPts = tadilat ? [] : insts.flatMap((it) => (it.pc.marks || []).filter((m) => m.t === 'cit').map((m) => {
       // çıtı kesim hattına yansıt
@@ -276,12 +278,12 @@
       } else {
         drawFabric(board, c, F);
         c.strokeStyle = 'rgba(240,248,255,0.92)'; c.lineWidth = Math.max(1.5, 0.22 * board.view.s); c.lineCap = 'round';
-        chalkStrokes.forEach((s) => { T.spath(board, c, s); c.stroke(); });
+        chalkStrokes.forEach((s) => { T.spathSmooth(board, c, s); c.stroke(); });
       }
       notchPts.forEach((p) => { const q = board.toS(p); c.strokeStyle = notches.some((n) => T.dist(n, p) < 1) ? '#2f7d48' : '#ffd54a'; c.lineWidth = 2; c.beginPath(); c.arc(q.x, q.y, 6, 0, 7); c.stroke(); });
       // kesikler
       c.strokeStyle = '#111'; c.lineWidth = 2.2; c.lineCap = 'round';
-      [...cuts.map((x) => x.pts), cur && cur.pts].forEach((s) => { if (s && s.length > 1) { T.spath(board, c, s); c.stroke(); } });
+      [...cuts.map((x) => x.pts), cur && cur.pts].forEach((s) => { if (s && s.length > 1) { T.spathSmooth(board, c, s); c.stroke(); } });
       notches.forEach((p) => { const q = board.toS(p); c.fillStyle = '#111'; c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(q.x - 4, q.y - 7); c.lineTo(q.x + 4, q.y - 7); c.fill(); });
       if (showGaps) { c.fillStyle = '#ff3b3b'; showGaps.forEach((p) => { const q = board.toS(p); c.beginPath(); c.arc(q.x, q.y, 3.5, 0, 7); c.fill(); }); }
     };
@@ -289,13 +291,17 @@
     board.onDown = (i) => {
       const p = P(i.x, i.y);
       if (curTool === 'cit') { const n = notchPts.find((q) => T.dist(q, p) < 1.5); if (n) { notches.push(n); T.beep(1500, 0.015, 'square', 0.03); } return; }
-      cur = { pts: [p], t: i.t, last: i.t, fast: 0 };
+      cur = { pts: [p], t: i.t, last: i.t, fast: 0, stab: {} }; T.stabilize(cur.stab, p, i.t || performance.now());
     };
     board.onMove = (i) => {
-      if (!cur) return; let p = P(i.x, i.y); const lp = cur.pts[cur.pts.length - 1]; const dt = Math.max(1, i.t - cur.last) / 1000; const v = T.dist(p, lp) / dt;
-      const vmax = curTool === 'doner' ? 60 : 30;
-      if (v > vmax && T.dist(p, lp) > 0.05) { cur.fast++; const j = Math.min(0.5, (v - vmax) / vmax * 0.25); p = P(p.x + T.rnd(-j, j), p.y + T.rnd(-j, j)); }
-      if (T.dist(p, lp) > 0.1) { cur.pts.push(p); cur.last = i.t; if (cur.pts.length % 6 === 0) T.beep(curTool === 'doner' ? 300 : 2400, 0.01, curTool === 'doner' ? 'sine' : 'square', 0.012); }
+      if (!cur) return; const raw = P(i.x, i.y); const lp = cur.pts[cur.pts.length - 1]; const dt = Math.max(1, i.t - cur.last) / 1000; const v = T.dist(raw, lp) / dt;
+      const q = T.stabilize(cur.stab, raw, i.t || performance.now()); let p = P(q.x, q.y);
+      // makas tebeşir çizgisine çok yakınsa ağız çizgiyi izler (gerçek makas da kumaşta çizgiye oturur)
+      let best = null; guideLines.forEach((g) => { const r = T.nearest(p, g); if (r.d < 0.35 && (!best || r.d < best.d)) best = r; });
+      if (best) p = T.lerpP(p, best.q, 0.5);
+      const vmax = curTool === 'doner' ? 140 : 75;
+      if (v > vmax && T.dist(p, lp) > 0.05) { cur.fast++; const j = Math.min(0.12, (v - vmax) / vmax * 0.08); p = P(p.x + T.rnd(-j, j), p.y + T.rnd(-j, j)); }
+      if (T.dist(p, lp) > 0.15) { cur.pts.push(p); cur.last = i.t; if (cur.pts.length % 6 === 0) T.beep(curTool === 'doner' ? 300 : 2400, 0.01, curTool === 'doner' ? 'sine' : 'square', 0.012); }
     };
     board.onUp = () => { if (cur && cur.pts.length > 2) { cuts.push(cur); speedHits += cur.fast > 3 ? 1 : 0; } cur = null; showGaps = null; renderPanel(); };
     board.onCancel = () => { cur = null; };
