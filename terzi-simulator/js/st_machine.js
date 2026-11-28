@@ -98,12 +98,12 @@
       c.fillStyle = '#8c939b'; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.fill();
       if (cur() === 'bakim') {
         st.lintBlobs.forEach((b) => { if (b.r < 0.5) return; c.fillStyle = 'rgba(200,190,175,0.9)'; c.beginPath(); c.arc(cx + b.x * R, cy + b.y * R, b.r * R * 0.08, 0, 7); c.fill(); });
-        const op = P(cx + R * 0.95, cy - R * 0.3); c.strokeStyle = '#f2c230'; c.lineWidth = 2; c.beginPath(); c.arc(op.x, op.y, 12, 0, 7); c.stroke(); c.fillStyle = '#f2c230'; c.font = T.font(12, 600); c.fillText('yağlama noktası', op.x + 16, op.y + 4);
+        const op = P(cx + R * 0.95, cy - R * 0.3); c.strokeStyle = '#f2c230'; c.lineWidth = 2; c.beginPath(); c.arc(op.x, op.y, 12, 0, 7); c.stroke(); c.fillStyle = '#f2c230'; c.font = T.font(12, 600); 
         for (let i = 0; i < st.drops; i++) { c.fillStyle = '#d9b44a'; c.beginPath(); c.arc(op.x - 4 + i * 6, op.y + 18 + i * 3, 3, 0, 7); c.fill(); }
       } else {
         // masura
         if (m.bobbinIn) { c.fillStyle = '#d6d0c4'; c.beginPath(); c.arc(cx, cy, R * 0.55, 0, 7); c.fill(); c.fillStyle = '#c8343a'; c.beginPath(); c.arc(cx, cy, R * 0.25 + R * 0.28 * Math.min(1, m.bobbin), 0, 7); c.fill(); c.fillStyle = '#d6d0c4'; c.beginPath(); c.arc(cx, cy, R * 0.18, 0, 7); c.fill(); }
-        c.fillStyle = '#fff'; c.font = T.font(14, 600); c.textAlign = 'center'; c.fillText('Mekik yuvası (üstten görünüm) · ok = ipliğin çıkış yönü', cx, cy + R * 1.5); c.textAlign = 'left';
+        c.fillStyle = '#fff'; c.font = T.font(14, 600); c.textAlign = 'center'; c.fillText('Çağanoz yuvası (önden görünüm) · ok = ipliğin çıkış yönü', cx, cy + R * 1.5); c.textAlign = 'left';
       }
     };
     board.draw = (c) => {
@@ -238,13 +238,13 @@
       if (p === 'bakim') {
         if (!st.lintBlobs.length) { const n = 6 + Math.round(m.lint / 10); for (let i = 0; i < n; i++) st.lintBlobs.push({ x: T.rnd(-0.9, 0.9), y: T.rnd(-0.9, 0.9), r: T.rnd(1.5, 3.5) }); }
         const left = st.lintBlobs.filter((b) => b.r > 0.5).length;
-        L.setTask(`<div class="chips">${steps}</div><h3>Bakım</h3><p>İğne plakasını açtık. Mekik bölgesindeki tüyleri <b>fırçala</b> (kalemle üzerlerinden geç), sonra yağlama noktasına <b>1–2 damla</b> yağ damlat.</p><p class="how">Kalan tüy: ${left}</p>`);
+        L.setTask(`<div class="chips">${steps}</div><h3>Bakım</h3><p>İğne plakasını açtık. Çağanoz bölgesindeki tüyleri <b>fırçala</b> (kalemle üzerlerinden geç), (Janome 1522 yağlanmaz.)</p><p class="how">Kalan tüy: ${left}</p>`);
         L.controls.append(T.h('div', { class: 'row' }, T.btn('Yağ damlat (' + st.drops + ')', () => { st.drops++; board.dirty = true; renderPanel(); }), T.btn('Bakımı bitir', () => {
           let sc = 100; const msgs = [];
           if (left > 0) { sc -= left * 6; msgs.push('Tüy kaldı.'); }
-          if (st.drops === 0) { sc -= 25; msgs.push('Yağ unutuldu.'); }
-          if (st.drops >= 3) { sc -= 25; m.faults.push('yag'); msgs.push('Fazla yağ! İlk dikişlerde kumaşa yağ lekesi bulaşabilir: hurda kumaşta deneme dikişi yap.'); }
-          m.lint = left * 4; if (st.drops) m.oil = 1; T.learn('bakim'); T.save(); L.say(msgs.join(' ') || 'Makine tertemiz, yağlandı.', msgs.length ? 'warn' : 'good');
+          
+          if (st.drops >= 1) { sc -= 25; m.faults.push('yag'); msgs.push('Bu makine yağlanmaz! Yağ kumaşa leke yapabilir: kumaşa yağ lekesi bulaşabilir: hurda kumaşta deneme dikişi yap.'); }
+          m.lint = left * 4; if (st.drops) m.oil = 1; T.learn('bakim'); T.save(); L.say(msgs.join(' ') || 'Makine tertemiz.', msgs.length ? 'warn' : 'good');
           nextPhase(T.clamp(sc, 0, 100));
         }, 'primary'), wikiBtn('bakim')));
         if (m.needleWear > 60) L.controls.append(T.h('p', { class: 'muted', text: 'İğnen körelmiş görünüyor (' + Math.round(m.needleWear) + ' m dikiş). İğne sekmesinden değiştir.' }));

@@ -49,7 +49,7 @@
   };
 
   const FOOTS = { duz: 'Düz ayak', fermuar: 'Fermuar ayağı', gizliFermuar: 'Gizli fermuar ayağı', ilik: 'İlik ayağı' };
-  const STITCH = { duz: 'Düz', zikzak: 'Zikzak', ilik: 'İlik (4 adım)' };
+  const STITCH = { duz: 'Düz', zikzak: 'Zikzak', ilik: 'İlik (tek adım)' };
 
   T.stations.sew = (cfg) => new Promise((resolve) => {
     const op = cfg.op; const job = cfg.job || { kumas: cfg.fabric || 'pamuk' };
@@ -316,14 +316,14 @@
     // ---------- arızalar ve teşhis ----------
     const FAULTS = {
       debriyaj: { t: 'Volan dönüyor ama iğne hareket etmiyor', s: 'Motor çalışıyor, iğne yerinde duruyor.', opts: ['Masura sarma mili sağda kalmış (debriyaj ayrık)', 'Güç kapalı', 'İğne kırık', 'Baskı ayağı kalkık'], c: 0, fix: [], clear: 'debriyaj' },
-      kutu: { t: 'Makine kilitlendi!', s: 'Mekik bölgesinden sert bir takırtı geldi, volan dönmüyor.', opts: ['Masura kutusu boynuzu yuvasına oturmamış', 'Üst gerginlik fazla', 'Dikiş boyu kısa', 'Kumaş kalın'], c: 0, fix: ['masura', 'alt'] },
+      kutu: { t: 'Makine kilitlendi!', s: 'Çağanoz bölgesinden sert bir takırtı geldi, volan dönmüyor.', opts: ['Masura mekiğinin boynuzu yuvasına oturmamış', 'Üst gerginlik fazla', 'Dikiş boyu kısa', 'Kumaş kalın'], c: 0, fix: ['masura', 'alt'] },
       ipOnde: { t: 'Üst iplik başlarken koptu', s: 'Dikişe başlar başlamaz üst iplik koptu.', opts: ['İplikler başlarken ayağın altından arkaya alınmamış', 'Masura dolu', 'Ayak basıncı 3', 'Desen yanlış'], c: 0, fix: ['iplik', 'alt'], clear: 'ipOnde' },
       vida: { t: 'İğne düştü ve kırıldı!', s: 'Birkaç ilmekten sonra iğne kelepçeden kaydı.', opts: ['İğne kelepçe vidası gevşek', 'Üst gerginlik çok sıkı', 'Kumaş ince', 'Dikiş boyu uzun'], c: 0, fix: ['igne', 'iplik', 'alt'] },
-      mekik: { t: 'Gürültülü çalışma, sonra sıkışma', s: 'Makine tıkırdadı ve kilitlendi.', opts: ['Mekik yuvası yanlış takılmış', 'İğne kalın', 'İplik ince', 'Ayak basıncı düşük'], c: 0, fix: ['bakim', 'masura', 'alt'] },
+      mekik: { t: 'Gürültülü çalışma, sonra sıkışma', s: 'Makine tıkırdadı ve kilitlendi.', opts: ['Çağanoz yanlış takılmış', 'İğne kalın', 'İplik ince', 'Ayak basıncı düşük'], c: 0, fix: ['bakim', 'masura', 'alt'] },
       ayak: { t: 'Ayak kalkıkken pedala bastın!', s: 'İğne inip kalktı ama kumaş ilerlemedi; altta iplik birikti. Baskı ayağı kalkıkken üst iplik gerginliği de devre dışıdır.', opts: null, fix: [] },
       disk: { t: 'Kumaşın altında iplik yumağı (kuş yuvası)!', s: 'Makine kilitlendi. Kumaşın altına bak.', opts: ['Üst iplik gerginlik disklerine oturmamış', 'Alt iplik bitti', 'İğne kör olmuş', 'Dikiş boyu çok kısa'], c: 0, fix: ['iplik', 'alt'], wiki: 'kusYuvasi' },
       kol: { t: 'Üst iplik iğneden çıktı!', s: 'İlk birkaç ilmekte iplik iğne deliğinden kaçtı.', opts: ['Masura ters takılmış', 'İplik kolundan geçmemiş ya da kol en üstte değilken geçirilmiş', 'Gerginlik çok yüksek', 'Kumaş kaygan'], c: 1, fix: ['iplik', 'alt'], wiki: 'ipGecir' },
-      masura: { t: 'Masura yuvasında sıkışma!', s: 'Makine ağırlaştı ve durdu. Mekik yuvasından takırtı geliyor.', opts: ['Masura fazla doldurulmuş', 'Üst iplik yanlış', 'İğne ters', 'Ayak basıncı düşük'], c: 0, fix: ['masura', 'alt'], wiki: 'masura' },
+      masura: { t: 'Masura yuvasında sıkışma!', s: 'Makine ağırlaştı ve durdu. Çağanoz bölgesinden takırtı geliyor.', opts: ['Masura fazla doldurulmuş', 'Üst iplik yanlış', 'İğne ters', 'Ayak basıncı düşük'], c: 0, fix: ['masura', 'alt'], wiki: 'masura' },
       kopma: { t: 'Üst iplik koptu!', s: 'İplik bir yerde sürtünüp koptu.', opts: ['Bir kılavuzdan geçmemiş, iplik sürtünüyor', 'Masura boş', 'Dikiş uzun', 'Ayak inik'], c: 0, fix: ['iplik', 'alt'] },
       bitti: { t: 'Alt iplik bitti.', s: 'Masura boşaldı; dikiş tek iplik kaldı.', opts: null, fix: ['masura', 'alt'] },
       igne: { t: 'İğne kırıldı!', s: 'Kalın kumaşta ince iğneyle hızlı diktin.', opts: ['Kumaşa göre ince iğne', 'İplik kalın', 'Gerginlik düşük', 'Masura ters'], c: 0, fix: ['igne', 'iplik', 'alt'] },
@@ -384,7 +384,7 @@
       const setNotes = [];
       if (machineType === 'ev') {
         if (set.basinc !== need.basinc) { pen += 6; setNotes.push(`Ayak basıncı ${need.basinc} olmalıydı (kılavuz: normal 3; kadife ve çok esneyen örmede 1). Kumaş kaydı.`); }
-        if (m.faults.includes('masuraGerginlik')) { pen += 12; setNotes.push('Alt tarafta gevşek ilmekler: alt iplik masura kutusunun yarığından ve gerginlik yayının altından geçmemiş.'); }
+        if (m.faults.includes('masuraGerginlik')) { pen += 12; setNotes.push('Alt tarafta gevşek ilmekler: alt iplik masura mekiğinin yarığından ve gerginlik yayının altından geçmemiş.'); }
         if (m.faults.includes('kuyruk')) { pen += 4; setNotes.push('Masuranın başındaki iplik ucu kesilmemiş; uç dikişe karıştı.'); m.faults = m.faults.filter((x) => x !== 'kuyruk'); }
         if (S.bentRisk) { pen += 6; setNotes.push('Desen/en düğmesini iğne kumaştayken çevirdin: kılavuz uyarır, iğne eğilebilir.'); }
       }

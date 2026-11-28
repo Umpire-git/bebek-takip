@@ -38,7 +38,7 @@
       const W = (x, y, z) => { const v = J.group.localToWorld(new THREE.Vector3(x, y, z)); return [v.x, v.y, v.z]; };
       const CAMS = {
         front: () => [W(2, 30, 62), W(0, 15, 0), 36], needle: () => [W(-9, 18, 26), W(-15, 11, 3), 40], top: () => [W(6, 52, 26), W(8, 28, -2), 40],
-        hook: () => [W(-6, 8, 30), W(-15, 4, 4), 40], right: () => [W(48, 24, 30), W(20, 18, 0), 38], back: () => [W(-30, 26, -40), W(-15, 17, -6), 40],
+        hook: () => [W(-7, 9, 26), W(-13.5, 3.6, 5.5), 36], right: () => [W(48, 24, 30), W(20, 18, 0), 38], back: () => [W(-30, 26, -40), W(-15, 17, -6), 40],
         threadv: () => [W(-2, 26, 46), W(-11, 20, 4), 38], left: () => [W(-52, 26, 22), W(-20, 20, 2), 38],
       };
       const cam = (k, ms = 700) => { const c = CAMS[k](); G.view(c[0], c[1], ms, c[2]); };
@@ -83,14 +83,14 @@
         { t: 'Pedala tekrar bas. Masura <b>dolunca</b> durdurucu sarmayı keser; pedalı bırak.', cam: 'top', panel: 'wind2' },
         { t: 'Sarma milini <b>sola</b> geri al ve ipliği kes.', cam: 'top', tap: ['sariciMili', 'sariciDurdurucu'], do: () => { st.spindleRight = false; J.setThread([]); } , skip: 'Mili sağda bırak', onSkip: () => { st.clutch = true; } },
         { t: '<b>Uzatma tablasını</b> sola çekerek çıkar.', cam: 'hook', tap: ['uzatmaTablasi'], do: () => { st.ext = false; } },
-        { t: '<b>Mekik kapağını</b> aç.', cam: 'hook', tap: ['mekikKapagi'], do: () => { st.hook = true; } },
+        { t: '<b>Çağanoz kapağını</b> aç.', cam: 'hook', tap: ['mekikKapagi'], do: () => { st.hook = true; } },
         { t: 'Volanı kendine doğru çevirip iğneyi <b>en üste</b> al.', cam: 'right', wheel: true, check: needleUp },
-        { t: '<b>Masura kutusunu</b> mandalından tutup çıkar.', cam: 'hook', tap: ['masuraKutusu'], do: () => { st.caseIn = false; } },
-        { t: 'Yeni masurayı kutuya yerleştir: iplik hangi yöne <b>açılmalı</b>?', cam: 'hook', panel: 'caseDir' },
-        { t: 'İpliği kutunun <b>yarığına</b> çek.', cam: 'hook', panel: 'caseSlot' },
+        { t: '<b>Masura mekiğini</b> mandalından tutup çıkar.', cam: 'hook', tap: ['masuraKutusu'], do: () => { st.caseIn = false; } },
+        { t: 'Yeni masurayı masura mekiğine yerleştir: iplik hangi yöne <b>açılmalı</b>?', cam: 'hook', panel: 'caseDir' },
+        { t: 'İpliği masura mekiğinin <b>yarığına</b> çek.', cam: 'hook', panel: 'caseSlot' },
         { t: 'İpliği <b>gerginlik yayının altından</b> besleme deliğine çek; ~10 cm uç bırak.', cam: 'hook', panel: 'caseSpring' },
-        { t: 'Kutuyu takarken <b>boynuzunu</b> mekik yuvasındaki girintiye oturt.', cam: 'hook', panel: 'caseHorn' },
-        { t: 'Mekik kapağını <b>kapat</b>.', cam: 'hook', tap: ['mekikKapagi', 'masuraKutusu'], do: () => { st.hook = false; } },
+        { t: 'Masura mekiğini takarken <b>boynuzunu</b> çağanoz yuvasındaki girintiye oturt.', cam: 'hook', panel: 'caseHorn' },
+        { t: 'Çağanoz kapağını <b>kapat</b>.', cam: 'hook', tap: ['mekikKapagi', 'masuraKutusu'], do: () => { st.hook = false; st.caseIn = true; } },
         { t: '<b>Uzatma tablasını</b> serbest kola geri tak.', cam: 'hook', tap: ['serbestKol', 'uzatmaTablasi'], do: () => { st.ext = true; } },
         { finish: () => {
           m.bobbin = st.bobbinFill || 1; m.bobbinIn = true; m.bobbinUp = false; m.overfill = false;
@@ -132,11 +132,11 @@
       PH.bakim = () => [
         { t: 'Gücü <b>kapat</b>.', cam: 'right', tap: ['gucDugmesi'], do: () => { m.power = false; } },
         { t: 'İğneyi en üste al (volan).', cam: 'right', wheel: true, check: needleUp },
-        { t: 'Uzatma tablasını çıkar ve <b>mekik kapağını</b> aç.', cam: 'hook', tap: ['uzatmaTablasi', 'mekikKapagi'], do: () => { st.ext = false; st.hook = true; } },
-        { t: 'Masura kutusunu mandalını açarak çıkar.', cam: 'hook', tap: ['masuraKutusu'], do: () => { st.caseIn = false; } },
-        { t: '<b>Mekik yuvası</b>nı sök, temizle ve doğru tak (yakın plan).', cam: 'hook', panel: 'shuttle' },
+        { t: 'Uzatma tablasını çıkar ve <b>çağanoz kapağını</b> aç.', cam: 'hook', tap: ['uzatmaTablasi', 'mekikKapagi'], do: () => { st.ext = false; st.hook = true; } },
+        { t: 'Masura mekiğini mandalını açarak çıkar.', cam: 'hook', tap: ['masuraKutusu'], do: () => { st.caseIn = false; } },
+        { t: '<b>Çağanoz</b> bölgesini sök, temizle ve doğru tak (yakın plan).', cam: 'hook', panel: 'shuttle' },
         { t: 'Besleme dişleri: iğneyi ve ayağı çıkar, <b>plaka vidasını</b> sök, plakayı kaldır, dişleri fırçala, plakayı geri tak.', cam: 'needle', panel: 'feed' },
-        { t: 'Masura kutusunu tak, kapağı kapat, tablayı tak.', cam: 'hook', tap: ['mekikKapagi', 'serbestKol', 'masuraKutusu'], do: () => { st.caseIn = true; st.hook = false; st.ext = true; } },
+        { t: 'Masura mekiğini tak, kapağı kapat, tablayı tak.', cam: 'hook', tap: ['mekikKapagi', 'serbestKol', 'masuraKutusu'], do: () => { st.caseIn = true; st.hook = false; st.ext = true; } },
         { t: 'Gücü aç.', cam: 'right', tap: ['gucDugmesi'], do: () => { m.power = true; } },
         { finish: () => { m.lint = st.lintLeft || 0; T.learn('bakim'); clearFaults(['mekik', 'yag']); if (st.shuttleBad) { fault('mekik'); sc -= 35; } m.threaded = false; m.bobbinUp = false; } },
       ];
@@ -165,7 +165,7 @@
       const onUp = () => { if (drag && drag.thread) renderPanel(); drag = null; };
       el.addEventListener('pointerdown', onDown); el.addEventListener('pointermove', onMove); el.addEventListener('pointerup', onUp); el.addEventListener('pointercancel', onUp);
       G.onCleanup(() => { el.removeEventListener('pointerdown', onDown); el.removeEventListener('pointermove', onMove); el.removeEventListener('pointerup', onUp); el.removeEventListener('pointercancel', onUp); });
-      const PART_TR = { volan: 'volan', gucDugmesi: 'güç düğmesi', ayakKaldirici: 'ayak kaldırma kolu', igneVidasi: 'iğne kelepçe vidası', igne: 'iğne', igneMili: 'iğne mili', makaraPimi: 'makara pimi', makara: 'makara', sariciKilavuzu: 'masura sarma kılavuzu', sariciMili: 'masura sarma mili', sariciDurdurucu: 'masura durdurucusu', uzatmaTablasi: 'uzatma tablası', mekikKapagi: 'mekik kapağı', masuraKutusu: 'masura kutusu', serbestKol: 'serbest kol', iplikKilavuzu: 'iplik kılavuzu', gerginlik: 'üst gerginlik düğmesi', iplikKolu: 'iplik kolu', yayTutucu: 'gerginlik yayı tutucusu', igneMiliKilavuzu: 'iğne mili kılavuzu', baskiAyagi: 'baskı ayağı (zikzak A)', ignePlakasi: 'iğne plakası', iplikGecirici: 'iğne iplik geçirici', ilikKolu: 'ilik kolu', basincDugmesi: 'ayak basınç düğmesi', iplikKesici: 'iplik kesici', desenDugmesi: 'desen seçme düğmesi', boyDugmesi: 'dikiş boyu düğmesi', enDugmesi: 'dikiş eni düğmesi', geriKolu: 'geri dikiş kolu', 'uzatmaTablasi ': '' };
+      const PART_TR = { volan: 'volan', gucDugmesi: 'güç düğmesi', ayakKaldirici: 'ayak kaldırma kolu', igneVidasi: 'iğne kelepçe vidası', igne: 'iğne', igneMili: 'iğne mili', makaraPimi: 'makara pimi', makara: 'makara', sariciKilavuzu: 'masura sarma kılavuzu', sariciMili: 'masura sarma mili', sariciDurdurucu: 'masura durdurucusu', uzatmaTablasi: 'uzatma tablası', mekikKapagi: 'çağanoz kapağı', masuraKutusu: 'masura mekiği', cagnoz: 'çağanoz', serbestKol: 'serbest kol', iplikKilavuzu: 'iplik kılavuzu', gerginlik: 'üst gerginlik düğmesi', iplikKolu: 'iplik kolu', yayTutucu: 'gerginlik yayı tutucusu', igneMiliKilavuzu: 'iğne mili kılavuzu', baskiAyagi: 'baskı ayağı (zikzak A)', ignePlakasi: 'iğne plakası', iplikGecirici: 'iğne iplik geçirici', ilikKolu: 'ilik kolu', basincDugmesi: 'ayak basınç düğmesi', iplikKesici: 'iplik kesici', desenDugmesi: 'desen seçme düğmesi', boyDugmesi: 'dikiş boyu düğmesi', enDugmesi: 'dikiş eni düğmesi', geriKolu: 'geri dikiş kolu', 'uzatmaTablasi ': '' };
       const checkWheel = () => { const s = steps[stepIdx]; if (s && s.wheel && s.check && s.check()) { T.beep(880, 0.04, 'sine', 0.04); if (st.backTurn) penalty(5, 'Volanı ters çevirdin; her zaman <b>kendine doğru</b> çevir.'); doStep(); } };
       // iplik geçirme: kalem çapalara yaklaştıkça sırayla kaydet
       const ORDER = ['iplikKilavuzu', 'disk', 'yay', 'kol', 'kilavuz2'];
@@ -201,6 +201,7 @@
         cam(s.cam); renderPanel();
       };
       const doStep = () => { const s = steps[stepIdx]; if (s.do) s.do(); J.update(); stepIdx++; runStep(); };
+            T._m3 = { doStep: () => doStep(), cur: () => steps[stepIdx], ph: () => phases[ph] }; // test kancası
       const skipStep = () => { const s = steps[stepIdx]; if (s.onSkip) s.onSkip(); stepIdx++; runStep(); };
 
       // ---- panel ----
@@ -247,7 +248,7 @@
             T.btn('Bırak', () => { if ((st.bobbinFill || 0) < 0.4) { T.toast('Masura neredeyse boş.', 'warn'); return; } doStep(); }));
         },
         caseDir: (row) => {
-          L.controls.append(T.h('p', { class: 'how', html: 'Kutunun açık tarafından bakıyorsun. İpliği çektiğinde masura hangi yöne dönmeli?' }));
+          L.controls.append(T.h('p', { class: 'how', html: 'Masura mekiğinin açık tarafından bakıyorsun. İpliği çektiğinde masura hangi yöne dönmeli?' }));
           row.append(T.btn('Saat yönünde', () => { st.caseDir = 'ok'; doStep(); }), T.btn('Saat yönünün tersine', () => { st.caseDir = 'ters'; doStep(); }));
         },
         caseSlot: (row) => row.append(T.btn('Yarığa çek', () => { st.slot = true; doStep(); }, 'primary'), T.btn('Atla', () => { st.slot = false; doStep(); }, 'ghost')),
@@ -285,7 +286,7 @@
         const cv = T.h('canvas', { class: 'mini' }); cv.width = 560; cv.height = 360; const c = cv.getContext('2d');
         const S = { holders: [false, false], ring: true, shuttle: true, lint: [], shAng: T.rnd(30, 300), ringAng: T.rnd(40, 300), stage: 0 };
         for (let i = 0; i < 6 + Math.round(m.lint / 12); i++) S.lint.push({ a: T.rnd(0, 6.28), r: T.rnd(40, 95), s: T.rnd(6, 13) });
-        const stages = ['Halka tutucularını aç (iki tırnağa dokun)', 'Mekik yuvası halkasını çıkar', 'Mekiği çıkar', 'Yuvayı fırçala (tüylerin üstünden geç)', 'Mekiği ortadaki piminden tutup yerleştir: sürücüyle tam daire oluşmalı (döndür)', 'Halkayı tak: alttaki pim çentiğe otursun (döndür)', 'Tutucuları kapat'];
+        const stages = ['Halka tutucularını aç (iki tırnağa dokun)', 'Çağanoz yuva halkasını çıkar', 'Çağanozu çıkar', 'Yuvayı fırçala (tüylerin üstünden geç)', 'Çağanozu ortadaki piminden tutup yerleştir: sürücüyle tam daire oluşmalı (döndür)', 'Halkayı tak: alttaki pim çentiğe otursun (döndür)', 'Tutucuları kapat'];
         const info = T.h('p', { class: 'how' });
         const ctrl = T.h('div', { class: 'row' });
         const draw = () => {
@@ -315,8 +316,8 @@
           if (S.stage === 4) ctrl.append(T.btn('↺', () => { S.shAng = (S.shAng - 15 + 360) % 360; upd(); }), T.btn('↻', () => { S.shAng = (S.shAng + 15) % 360; upd(); }), T.btn('Yerleştir', () => { S.shOk = S.shAng % 360 < 8 || S.shAng % 360 > 352; S.stage = 5; S.ring = true; upd(); }, 'primary'));
           if (S.stage === 5) ctrl.append(T.btn('↺', () => { S.ringAng = (S.ringAng - 15 + 360) % 360; upd(); }), T.btn('↻', () => { S.ringAng = (S.ringAng + 15) % 360; upd(); }), T.btn('Halkayı oturt', () => { S.ringOk = S.ringAng % 360 < 8 || S.ringAng % 360 > 352; S.stage = 6; upd(); }, 'primary'));
         };
-        const done = () => { st.shuttleBad = !(S.shOk && S.ringOk); if (st.lintLeft == null) st.lintLeft = S.lint.filter((l) => l.s >= 2).length * 4; if (st.shuttleBad) L.say('Takıldı... (Bir şey ters gibi ama makine bilir.)'); else L.say('Mekik yuvası tertemiz ve doğru takıldı.', 'good'); doStep(); };
-        L.controls.prepend(T.h('div', { class: 'pcbox' }, T.h('div', { class: 'pchead', text: 'Mekik yuvası (yakın plan)' }), info, cv, ctrl));
+        const done = () => { st.shuttleBad = !(S.shOk && S.ringOk); if (st.lintLeft == null) st.lintLeft = S.lint.filter((l) => l.s >= 2).length * 4; if (st.shuttleBad) L.say('Takıldı... (Bir şey ters gibi ama makine bilir.)'); else L.say('Çağanoz bölgesi tertemiz ve doğru takıldı.', 'good'); doStep(); };
+        L.controls.prepend(T.h('div', { class: 'pcbox' }, T.h('div', { class: 'pchead', text: 'Çağanoz (yakın plan)' }), info, cv, ctrl));
         upd();
       };
       const feedMini = () => {

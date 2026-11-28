@@ -472,7 +472,7 @@
     kumas: ['pamuk', 'keten'], meas: [],
     istek: () => T.pick(['Düğmeleri döküldü, ilikleri de bozuk.', 'Yeni diktirdim ama ilikler açılmadı.']),
     ops: (job) => [
-      { st: 'sew', ad: 'İlik aç (4 adımlı)', geo: { kind: 'ilik', L: 1.6 }, ayar: { dikis: 'ilik', boy: [0.3, 0.8], en: [3.5, 5], ayak: 'ilik', gerg: [2.5, 4] }, ilik: true, temsil: 'Altı ilikten biri.', ders: 'İlik boyu = düğme çapı + 0,3 cm. Ev makinesinde 4 adım: 1 sol kenar (ileri), 2 üst punteriz, 3 sağ kenar (geri), 4 alt punteriz. Adımlar arasında iğne yukarıdayken düğmeyi çevir. Üst gerginliği biraz düşür.' },
+      { st: 'sew', ad: 'İlik aç (tek adımlı)', geo: { kind: 'ilik', L: 1.6 }, ayar: { dikis: 'ilik', boy: [0.3, 0.8], en: [3.5, 5], ayak: 'ilik', gerg: [2.5, 4] }, ilik: true, temsil: 'Altı ilikten biri.', ders: 'İlik boyu = düğme çapı + 0,3 cm. Janome 1522 ilikleri tek adımda açar: R ilik ayağını tak, düğmeyi ayağın arkasındaki tutucuya koy, ilik kolunu sonuna kadar indir ve pedala bas. Makine iki kenarı ve iki punterizi kendisi diker. Üst gerginliği biraz düşür.' },
       { st: 'el', tur: 'dugme', ad: 'Düğme dik (saplı)', temsil: 'Altı düğmeden biri.', ders: 'Altına kibrit çöpü koy, karşılıklı deliklerden 4-6 kez geç. Çöpü çek, ipliği düğmenin altında sararak sap yap, tersten düğümle.', wiki: 'dugme' },
     ],
   };

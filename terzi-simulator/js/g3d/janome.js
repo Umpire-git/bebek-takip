@@ -65,13 +65,26 @@
     const ext = (J.ext = new THREE.Group()); grp.add(ext);
     rb(25, 6.9, 18.5, 1.6, white, -9, 3.45, 0, 'uzatmaTablasi', ext);
     rb(24.6, 0.4, 2, 0.2, accent, -9, 5.2, 9.25, null, ext);
-    // mekik kapağı (serbest kolun önünde)
-    const hc = (J.hookCover = new THREE.Group()); hc.position.set(-15, 0.9, 5.05); grp.add(hc);
-    rb(7, 5, 0.5, 0.4, grey, 0, 2.5, 0, 'mekikKapagi', hc);
-    // masura kutusu
-    const bc = (J.bobbinCase = new THREE.Group()); bc.position.set(-15, 3.6, 3.6); grp.add(bc);
-    cy(1.25, 1.3, steel, 0, 0, 0, 'z', 'masuraKutusu', 24, bc); cy(0.35, 1.6, steel, 0.9, 0.9, 0.2, 'z', null, 12, bc);
-    J.bobbinInCase = cy(1.05, 1.1, new THREE.MeshStandardMaterial({ color: '#c8343a', roughness: 0.7 }), 0, 0, 0.1, 'z', null, 24, bc);
+    // çağanoz bölgesi: serbest kolun önünde açıklık, çağanoz halkası, masura mekiği (önden takılır)
+    const hk = (J.hookArea = new THREE.Group()); hk.position.set(-15, 3.4, 5.0); grp.add(hk);
+    const hole = new THREE.Mesh(new THREE.CircleGeometry(2.35, 40), new THREE.MeshStandardMaterial({ color: '#0e0f11', roughness: 0.9 })); hole.position.z = 0.02; hk.add(hole);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.12, 8, 40), grey); rim.position.z = 0.04; hk.add(rim);
+    const hook = new THREE.Mesh(new THREE.TorusGeometry(1.62, 0.2, 10, 40, Math.PI * 1.7), steel); hook.position.z = 0.25; hook.rotation.z = 0.9; add(hook, 'cagnoz', hk);
+    const race = new THREE.Mesh(new THREE.TorusGeometry(1.95, 0.1, 8, 40), steel); race.position.z = 0.15; hk.add(race);
+    // masura mekiği: açık tarafı içeride, kapalı yüzünde mandal; üstte boynuz
+    const bc = (J.bobbinCase = new THREE.Group()); hk.add(bc); J.bcHome = new THREE.Vector3(0, 0, 0.55);
+    cy(1.2, 0.9, steel, 0, 0, 0, 'z', 'masuraKutusu', 32, bc);
+    const face = new THREE.Mesh(new THREE.CircleGeometry(1.2, 32), new THREE.MeshStandardMaterial({ color: '#9aa1a8', metalness: 1, roughness: 0.35 })); face.position.z = 0.46; add(face, 'masuraKutusu', bc);
+    rb(0.55, 1.7, 0.25, 0.1, dark, 0, -0.05, 0.6, 'masuraKutusu', bc);              // mandal
+    cy(0.22, 0.5, chrome, 0, 0, 0.55, 'z', null, 16, bc);                            // orta pim
+    const horn = rb(0.45, 1.3, 0.35, 0.12, steel, 0.35, 1.55, -0.15, 'masuraKutusu', bc); horn.rotation.z = -0.35; // boynuz
+    rb(0.18, 1.6, 0.7, 0.05, chrome, 1.22, -0.2, 0, null, bc);                     // gerginlik yayı
+    J.bobbinInCase = cy(1.0, 0.75, new THREE.MeshStandardMaterial({ color: '#c8343a', roughness: 0.75 }), 0, 0, -0.12, 'z', null, 28, bc);
+    J.caseTail = cy(0.03, 3, new THREE.MeshStandardMaterial({ color: '#c8343a' }), 1.3, -1.6, 0.2, 'y', null, 6, bc);
+    // çağanoz kapağı: kapalıyken bölgeyi örter, alttan menteşeli öne açılır
+    const hc = (J.hookCover = new THREE.Group()); hc.position.set(-15, 0.5, 6.25); grp.add(hc);
+    rb(7, 5.4, 0.5, 0.4, grey, 0, 2.7, 0, 'mekikKapagi', hc);
+    rb(1.6, 0.4, 0.4, 0.15, dark, 0, 5.1, 0.25, 'mekikKapagi', hc);
     // iğne plakası + besleme dişleri
     const plate = new THREE.Mesh(new THREE.BoxGeometry(512 / 56, 0.14, 340 / 56), [steel, steel, new THREE.MeshStandardMaterial({ map: plateTex(), metalness: 0.85, roughness: 0.3 }), steel, steel, steel]);
     plate.position.set(J.NEEDLE.x + (512 / 56) / 2 - 170 / 56, J.NEEDLE.bed - 0.07, J.NEEDLE.z); add(plate, 'ignePlakasi');
@@ -165,9 +178,12 @@
     const li = s.len === 'SS' ? 5 : s.len; J.dialLen.rotation.z = (li / 6) * Math.PI * 2;
     J.dialWidth.rotation.z = (s.width / 6) * Math.PI * 2;
     J.tensionWheel.rotation.x = -s.tension * 0.62;
-    J.ext.position.x = s.ext ? 0 : -34; J.ext.visible = s.extVisible !== false;
-    J.hookCover.rotation.x = s.hook ? 1.3 : 0;
-    J.bobbinCase.visible = s.caseIn !== false;
+    J.ext.position.x = s.ext ? 0 : -36; J.ext.position.z = s.ext ? 0 : 14; J.ext.visible = s.extVisible !== false;
+    J.hookCover.rotation.x = s.hook ? 1.45 : 0;
+    // masura mekiği: takılıyken yuvada; çıkarılınca öne alınır ve açık tarafı (masura) görünecek şekilde çevrilir
+    if (s.caseIn !== false) { J.bobbinCase.position.copy(J.bcHome); J.bobbinCase.rotation.set(0, 0, 0); }
+    else { J.bobbinCase.position.set(7, -2.9, 3.4); J.bobbinCase.rotation.set(Math.PI / 2, 0, 0.5); } // masada, masura yukarı bakıyor
+    J.caseTail.visible = s.caseIn !== false;
     J.threader.position.y = s.threader ? 16 : 17.5;
     J.bhLever.position.y = s.bh ? 15.8 : 17.2;
     J.spool.visible = !!s.spool; J.spoolPin.position.y = s.spool ? 30.6 : 29;
