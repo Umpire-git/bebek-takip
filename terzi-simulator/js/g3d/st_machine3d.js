@@ -204,6 +204,20 @@
 
       // ---- giriş: dokunma, volan, iplik ----
       const el = G.renderer.domElement; let drag = null;
+      // ince parçalar (iğne, iğne mili, vida) için cömert dokunma: parçanın ekrandaki kutusu + 28 px, ya da işaret halkasının içi
+      const nearTarget = (e, names) => {
+        const r = el.getBoundingClientRect(); const px = e.clientX - r.left, py = e.clientY - r.top; const pad = 28;
+        if (mark.style.display !== 'none' && markOn && names.some((n) => markOn.includes(n))) {
+          const m = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(mark.style.transform || '');
+          if (m && Math.hypot(px - +m[1], py - +m[2]) < Math.max(36, (parseFloat(mark.firstChild.style.width) || 48) / 2 + 10)) return true;
+        }
+        return names.some((n) => {
+          const b = tapBox([n]); if (!b) return false;
+          let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+          for (let i = 0; i < 8; i++) { const v = new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(G.camera); if (v.z > 1) return false; const x = (v.x + 1) / 2 * G.w, y = (1 - v.y) / 2 * G.h; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+          return px > x0 - pad && px < x1 + pad && py > y0 - pad && py < y1 + pad;
+        });
+      };
       const hitPart = (e) => { const h = G.pick(e.clientX, e.clientY, J.hotList(), false); return h ? { name: h.object.userData.hot, point: h.point } : null; };
       const onDown = (e) => {
         if (e.target !== el) return; e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (_) {}
@@ -211,6 +225,7 @@
         const h = hitPart(e);
         if (s.thread) { drag = { thread: true }; threadVisit(e); return; }
         if (h && h.name === 'volan') { drag = { wheel: true, y: e.clientY, x: e.clientX }; return; }
+        if (s.tap && nearTarget(e, s.tap)) { T.beep(700, 0.03, 'sine', 0.04); doStep(); return; }
         if (s.tap && h) {
           if (s.tap.includes(h.name)) { T.beep(700, 0.03, 'sine', 0.04); doStep(); }
           else { T.beep(220, 0.05, 'square', 0.02); L.say(`Bu <b>${PART_TR[h.name] || h.name}</b>. Aradığın: <b>${s.tap.map((n) => PART_TR[n] || n).join(' / ')}</b>.`, 'warn'); }

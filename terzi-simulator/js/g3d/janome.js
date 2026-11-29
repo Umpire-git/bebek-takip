@@ -290,5 +290,5 @@
   J.refreshThread = () => { if (J.threadNames) J.setThread(J.threadNames); };
   // dünya koordinatında iğne noktası
   J.needleWorld = () => J.group.localToWorld(new THREE.Vector3(J.NEEDLE.x, J.NEEDLE.bed, J.NEEDLE.z));
-  J.hotList = () => Object.values(J.hot);
+  J.hotList = () => { const out = []; if (J.group) J.group.traverse((o) => { if (o.isMesh && o.userData.hot) { for (let q = o; q; q = q.parent) if (!q.visible) return; out.push(o); } }); return out; };
 })();
