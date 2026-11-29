@@ -41,7 +41,68 @@
         hook: () => (T.Janome.shellLoaded ? [W(-9, 10, 40), W(-14, 4.2, 15), 34] : [W(-7, 9, 26), W(-13.5, 3.6, 5.5), 36]), right: () => [W(48, 24, 30), W(20, 18, 0), 38], back: () => [W(-30, 26, -40), W(-15, 17, -6), 40],
         threadv: () => [W(-2, 26, 46), W(-11, 20, 4), 38], left: () => [W(-52, 26, 22), W(-20, 20, 2), 38],
       };
-      const cam = (k, ms = 700) => { const c = CAMS[k](); G.view(c[0], c[1], ms, c[2]); };
+      // hedef parçaların dünya merkezi (gizli dokunma alanları dahil)
+      const tapBox = (names) => {
+        const b = new THREE.Box3(); J.group.updateMatrixWorld(true);
+        J.group.traverse((o) => { if (o.isMesh && names.includes(o.userData.hot)) { let v = true; for (let q = o; q && q !== J.group; q = q.parent) if (!q.visible) v = false; if (v) b.expandByObject(o); } });
+        return b.isEmpty() ? null : b;
+      };
+      const cam = (k, ms = 700, tap) => {
+        const c = CAMS[k](); let pos = c[0], look = c[1];
+        const b = tap && tapBox(tap);
+        if (b) {
+          const ctr = b.getCenter(new THREE.Vector3()); const d = [ctr.x - look[0], ctr.y - look[1], ctr.z - look[2]]; pos = pos.map((v, i) => v + d[i]); look = [ctr.x, ctr.y, ctr.z];
+          // büyük parça kadraja sığsın: gerekirse geri çekil
+          const r = b.getSize(new THREE.Vector3()).length() / 2; const dir = new THREE.Vector3(pos[0] - look[0], pos[1] - look[1], pos[2] - look[2]); const dist = dir.length();
+          const need = r / Math.sin(c[2] * Math.PI / 360) * 1.25; if (need > dist) { dir.multiplyScalar(need / dist); pos = [look[0] + dir.x, look[1] + dir.y, look[2] + dir.z]; }
+        }
+        G.view(pos, look, ms, c[2]);
+      };
+      // hedef işareti: nabız atan halka + parça adı; parça da hafifçe parlar
+      const mark = T.h('div', { class: 'm3mark' }, T.h('i'), T.h('span'));
+      const arrow = T.h('div', { class: 'm3arrow', text: '➜' });
+      L.canvasWrap.append(mark, arrow);
+      let markOn = null, glowed = [];
+      const unglow = () => { glowed.forEach(([o, m0]) => { o.material = m0; }); glowed = []; G.dirty = true; };
+      const setMark = (names) => {
+        unglow(); markOn = names && names.length ? names : null;
+        mark.style.display = markOn ? '' : 'none'; arrow.style.display = 'none';
+        if (!markOn) return;
+        mark.querySelector('span').textContent = markOn.map((n) => PART_TR[n] || n).join(' / ');
+        J.group.traverse((o) => {
+          if (!o.isMesh || !markOn.includes(o.userData.hot)) return;
+          const m0 = o.material; const arr = Array.isArray(m0) ? m0 : [m0];
+          if (!arr.some((x) => x.visible !== false)) return;
+          const cl = arr.map((x) => { const c2 = x.clone(); if (c2.emissive) { c2.emissive = new THREE.Color('#ffb02e'); c2.emissiveIntensity = 0.55; } return c2; });
+          o.material = Array.isArray(m0) ? cl : cl[0]; glowed.push([o, m0]);
+        });
+        G.dirty = true;
+      };
+      let raf = 0;
+      const trackMark = () => {
+        raf = requestAnimationFrame(trackMark);
+        const cs = steps[stepIdx];
+        if (cs && cs.thread) {
+          const nx = ORDER.find((n) => !(st.visited || []).includes(n));
+          if (!nx) { mark.style.display = 'none'; return; }
+          const a = J.group.localToWorld(J.anchor(nx).clone()); const q = G.project(a);
+          mark.style.display = ''; arrow.style.display = 'none'; mark.querySelector('span').textContent = (st.visited.length + 1) + '. ' + ({ iplikKilavuzu: 'iplik kılavuzu', disk: 'gerginlik diskleri', yay: 'yay tutucu', kol: 'iplik kolu', kilavuz2: 'iğne mili kılavuzu' })[nx];
+          mark.style.transform = `translate(${q.x}px,${q.y}px)`; mark.firstChild.style.width = mark.firstChild.style.height = '40px'; return;
+        }
+        if (!markOn) return;
+        const b = tapBox(markOn); if (!b) { mark.style.display = 'none'; return; }
+        const ctr = b.getCenter(new THREE.Vector3()); const pr = ctr.clone().project(G.camera);
+        const w = G.w, h = G.h; const x = (pr.x + 1) / 2 * w, y = (1 - pr.y) / 2 * h;
+        const inside = pr.z < 1 && x > 10 && x < w - 10 && y > 10 && y < h - 10;
+        // ekrandaki boyuta göre halka çapı
+        const sz = b.getSize(new THREE.Vector3()).length(); const dist = G.camera.position.distanceTo(ctr);
+        const px = T.clamp(sz / dist / Math.tan(G.camera.fov * Math.PI / 360) * h * 0.5, 34, 140);
+        mark.style.display = inside ? '' : 'none'; arrow.style.display = inside ? 'none' : '';
+        if (inside) { mark.style.transform = `translate(${x}px,${y}px)`; mark.firstChild.style.width = mark.firstChild.style.height = px + 'px'; }
+        else { const ax = T.clamp(pr.z < 1 ? x : w - x, 30, w - 30), ay = T.clamp(pr.z < 1 ? y : h - y, 30, h - 30); const ang = Math.atan2(ay - h / 2, ax - w / 2); arrow.style.transform = `translate(${ax}px,${ay}px) rotate(${ang}rad)`; }
+      };
+      trackMark();
+      G.onCleanup(() => { cancelAnimationFrame(raf); unglow(); mark.remove(); arrow.remove(); });
       cam('front', 900);
       G.onCleanup(() => { Object.assign(st, { foot: 'down', ext: true, hook: false, caseIn: true, threader: false, bh: false, bobbinTop: false, spindleRight: false }); st.wheel = 0; J.update(); J.setThread(T.S.machine.threaded ? ['makara', 'iplikKilavuzu', 'disk', 'yay', 'kol', 'kilavuz2', 'igne', 'uc'] : []); });
 
@@ -60,7 +121,7 @@
         { t: 'Baskı ayağını <b>indir</b> (arkadaki ayak kaldırma kolu).', cam: 'back', tap: ['ayakKaldirici'], pre: () => { st.foot = 'up'; J.update(); }, do: () => { st.foot = 'down'; } },
         { t: 'İğne kelepçe vidasını <b>saat yönünün tersine</b> çevirip gevşet.', cam: 'needle', tap: ['igneVidasi'] },
         { t: 'Eski iğneyi kelepçeden çıkar.', cam: 'needle', tap: ['igne'], do: () => { J.needleMesh.visible = false; }, auto: () => !m.needle },
-        { t: 'Yeni iğneyi seç ve yönünü belirle.', cam: 'needle', panel: 'needlePick' },
+        { t: 'Yeni iğneyi seç ve yönünü belirle.', cam: 'needle', panel: 'needlePick', focus: ['igneMili'] },
         { t: 'İğneyi kelepçeye sok ve <b>durdurucu pime dayanana kadar yukarı it</b>.', cam: 'needle', tap: ['igneMili', 'igne'], do: () => { J.needleMesh.visible = true; st.pushed = true; }, skip: 'Yarım takılı bırak', onSkip: () => { st.pushed = false; } },
         { t: 'Kelepçe vidasını <b>sıkıca</b> sık.', cam: 'needle', tap: ['igneVidasi'], do: () => { st.screw = true; }, skip: 'Elle sıktım, yeter', onSkip: () => { st.screw = false; } },
         { t: 'Gücü tekrar <b>aç</b>.', cam: 'right', tap: ['gucDugmesi'], do: () => { m.power = true; }, auto: () => m.power },
@@ -79,19 +140,19 @@
         { t: 'İpliği makaradan çekip <b>masura sarma kılavuzunun</b> etrafından dolandır.', cam: 'top', tap: ['sariciKilavuzu'], do: () => J.setThread(['makara', 'sariciKilavuzu']) },
         { t: 'İpliği masuranın deliğinden <b>içten dışa</b> geçir ve masurayı <b>sarma miline</b> tak.', cam: 'top', tap: ['sariciMili'], do: () => { st.bobbinTop = true; st.bobbinFill = 0.05; J.setThread(['makara', 'sariciKilavuzu', 'bobin']); } },
         { t: 'Sarma milini <b>sağa</b> it.', cam: 'top', tap: ['sariciMili', 'sariciDurdurucu'], do: () => { st.spindleRight = true; J.refreshThread(); } },
-        { t: 'İpliğin serbest ucunu tutarak pedala bas; <b>birkaç tur</b> sonra dur ve ucu deliğin dibinden kes.', cam: 'top', panel: 'wind1' },
-        { t: 'Pedala tekrar bas. Masura <b>dolunca</b> durdurucu sarmayı keser; pedalı bırak.', cam: 'top', panel: 'wind2' },
+        { t: 'İpliğin serbest ucunu tutarak pedala bas; <b>birkaç tur</b> sonra dur ve ucu deliğin dibinden kes.', cam: 'top', panel: 'wind1', focus: ['sariciMili'] },
+        { t: 'Pedala tekrar bas. Masura <b>dolunca</b> durdurucu sarmayı keser; pedalı bırak.', cam: 'top', panel: 'wind2', focus: ['sariciMili'] },
         { t: 'Sarma milini <b>sola</b> geri al ve ipliği kes.', cam: 'top', tap: ['sariciMili', 'sariciDurdurucu'], do: () => { st.spindleRight = false; J.setThread([]); } , skip: 'Mili sağda bırak', onSkip: () => { st.clutch = true; } },
         { t: '<b>Uzatma tablasını</b> sola çekerek çıkar.', cam: 'hook', tap: ['uzatmaTablasi'], do: () => { st.ext = false; } },
         { t: '<b>Çağanoz kapağını</b> aç.', cam: 'hook', tap: ['mekikKapagi'], do: () => { st.hook = true; } },
         { t: 'Volanı kendine doğru çevirip iğneyi <b>en üste</b> al.', cam: 'right', wheel: true, check: needleUp },
         { t: '<b>Masura mekiğini</b> mandalından tutup çıkar.', cam: 'hook', tap: ['masuraKutusu'], do: () => { st.caseIn = false; } },
-        { t: 'Yeni masurayı masura mekiğine yerleştir: iplik hangi yöne <b>açılmalı</b>?', cam: 'hook', panel: 'caseDir' },
-        { t: 'İpliği masura mekiğinin <b>yarığına</b> çek.', cam: 'hook', panel: 'caseSlot' },
-        { t: 'İpliği <b>gerginlik yayının altından</b> besleme deliğine çek; ~10 cm uç bırak.', cam: 'hook', panel: 'caseSpring' },
-        { t: 'Masura mekiğini takarken <b>boynuzunu</b> çağanoz yuvasındaki girintiye oturt.', cam: 'hook', panel: 'caseHorn' },
+        { t: 'Yeni masurayı masura mekiğine yerleştir: iplik hangi yöne <b>açılmalı</b>?', cam: 'hook', panel: 'caseDir', focus: ['masuraKutusu'] },
+        { t: 'İpliği masura mekiğinin <b>yarığına</b> çek.', cam: 'hook', panel: 'caseSlot', focus: ['masuraKutusu'] },
+        { t: 'İpliği <b>gerginlik yayının altından</b> besleme deliğine çek; ~10 cm uç bırak.', cam: 'hook', panel: 'caseSpring', focus: ['masuraKutusu'] },
+        { t: 'Masura mekiğini takarken <b>boynuzunu</b> çağanoz yuvasındaki girintiye oturt.', cam: 'hook', panel: 'caseHorn', focus: ['masuraKutusu','cagnoz'] },
         { t: 'Çağanoz kapağını <b>kapat</b>.', cam: 'hook', tap: ['mekikKapagi', 'masuraKutusu'], do: () => { st.hook = false; st.caseIn = true; } },
-        { t: '<b>Uzatma tablasını</b> serbest kola geri tak.', cam: 'hook', tap: ['serbestKol', 'uzatmaTablasi'], do: () => { st.ext = true; } },
+        { t: '<b>Uzatma tablasını</b> serbest kola geri tak.', cam: 'hook', tap: ['serbestKol', 'uzatmaTablasi'], focus: ['uzatmaTablasi'], do: () => { st.ext = true; } },
         { finish: () => {
           m.bobbin = st.bobbinFill || 1; m.bobbinIn = true; m.bobbinUp = false; m.overfill = false;
           m.bobbinDir = st.caseDir === 'ok' ? 'ok' : 'ters';
@@ -109,7 +170,7 @@
         { t: 'Baskı ayağını <b>kaldır</b> (arkadaki kol). Ayak kalkınca gerginlik diskleri açılır.', cam: 'back', tap: ['ayakKaldirici'], do: () => { st.foot = 'up'; }, skip: 'Ayak inikken devam et', onSkip: () => { st.footDownThread = true; } },
         { t: 'Makara takılı mı? İplik makaranın arkasından gelmeli.', cam: 'top', tap: ['makara', 'makaraPimi'], do: () => { st.spool = true; }, auto: () => st.spool },
         { t: 'Kalemle ipliği <b>sırayla</b> geçir: iplik kılavuzu → aşağı gerginlik bölgesi → yay tutucusunun etrafı → yukarı iplik kolu (sağdan sola) → aşağı soldaki iğne mili kılavuzu. Noktalara dokunarak ya da sürükleyerek ilerle.', cam: 'threadv', thread: true },
-        { t: 'İğne deliğinden geçir: elle <b>önden arkaya</b> ya da <b>iğne iplik geçiricisiyle</b>.', cam: 'needle', panel: 'needleEye' },
+        { t: 'İğne deliğinden geçir: elle <b>önden arkaya</b> ya da <b>iğne iplik geçiricisiyle</b>.', cam: 'needle', panel: 'needleEye', focus: ['igne'] },
         { finish: () => {
           const v = st.visited; const idx = (n) => v.indexOf(n); const f = [];
           if (idx('disk') < 0 || st.footDownThread) { f.push('disk'); sc -= 40; }
@@ -123,20 +184,20 @@
       ];
       PH.alt = () => [
         { t: 'Baskı ayağını <b>kaldır</b>.', cam: 'back', tap: ['ayakKaldirici'], do: () => { st.foot = 'up'; }, auto: () => st.foot !== 'down' },
-        { t: 'Üst ipliğin ucunu sol elinle <b>hafifçe tut</b>.', cam: 'needle', panel: 'hold' },
+        { t: 'Üst ipliğin ucunu sol elinle <b>hafifçe tut</b>.', cam: 'needle', panel: 'hold', focus: ['igne'] },
         { t: 'Volanı yavaşça <b>kendine doğru</b> çevir: iğne inip kalksın, iplik kolu en üste gelsin (bir tam tur).', cam: 'right', wheel: true, check: () => st.turned >= 2 * Math.PI * 0.95 && takeUpTop() },
-        { t: 'Üst ipliği hafifçe çek: alt iplik <b>ilmek</b> olarak yukarı çıksın.', cam: 'needle', panel: 'loop' },
-        { t: 'İki ipliği <b>10 cm</b> kadar baskı ayağının altından <b>arkaya</b> al.', cam: 'needle', panel: 'back' },
+        { t: 'Üst ipliği hafifçe çek: alt iplik <b>ilmek</b> olarak yukarı çıksın.', cam: 'needle', panel: 'loop', focus: ['ignePlakasi'] },
+        { t: 'İki ipliği <b>10 cm</b> kadar baskı ayağının altından <b>arkaya</b> al.', cam: 'needle', panel: 'back', focus: ['baskiAyagi'] },
         { finish: () => { m.bobbinUp = true; st.foot = 'down'; } },
       ];
       PH.bakim = () => [
         { t: 'Gücü <b>kapat</b>.', cam: 'right', tap: ['gucDugmesi'], do: () => { m.power = false; } },
         { t: 'İğneyi en üste al (volan).', cam: 'right', wheel: true, check: needleUp },
-        { t: 'Uzatma tablasını çıkar ve <b>çağanoz kapağını</b> aç.', cam: 'hook', tap: ['uzatmaTablasi', 'mekikKapagi'], do: () => { st.ext = false; st.hook = true; } },
+        { t: 'Uzatma tablasını çıkar ve <b>çağanoz kapağını</b> aç.', cam: 'hook', tap: ['uzatmaTablasi', 'mekikKapagi'], focus: ['uzatmaTablasi'], do: () => { st.ext = false; st.hook = true; } },
         { t: 'Masura mekiğini mandalını açarak çıkar.', cam: 'hook', tap: ['masuraKutusu'], do: () => { st.caseIn = false; } },
-        { t: '<b>Çağanoz</b> bölgesini sök, temizle ve doğru tak (yakın plan).', cam: 'hook', panel: 'shuttle' },
-        { t: 'Besleme dişleri: iğneyi ve ayağı çıkar, <b>plaka vidasını</b> sök, plakayı kaldır, dişleri fırçala, plakayı geri tak.', cam: 'needle', panel: 'feed' },
-        { t: 'Masura mekiğini tak, kapağı kapat, tablayı tak.', cam: 'hook', tap: ['mekikKapagi', 'serbestKol', 'masuraKutusu'], do: () => { st.caseIn = true; st.hook = false; st.ext = true; } },
+        { t: '<b>Çağanoz</b> bölgesini sök, temizle ve doğru tak (yakın plan).', cam: 'hook', panel: 'shuttle', focus: ['cagnoz'] },
+        { t: 'Besleme dişleri: iğneyi ve ayağı çıkar, <b>plaka vidasını</b> sök, plakayı kaldır, dişleri fırçala, plakayı geri tak.', cam: 'needle', panel: 'feed', focus: ['ignePlakasi'] },
+        { t: 'Masura mekiğini tak, kapağı kapat, tablayı tak.', cam: 'hook', tap: ['mekikKapagi', 'serbestKol', 'masuraKutusu'], focus: ['masuraKutusu'], do: () => { st.caseIn = true; st.hook = false; st.ext = true; } },
         { t: 'Gücü aç.', cam: 'right', tap: ['gucDugmesi'], do: () => { m.power = true; } },
         { finish: () => { m.lint = st.lintLeft || 0; T.learn('bakim'); clearFaults(['mekik', 'yag']); if (st.shuttleBad) { fault('mekik'); sc -= 35; } m.threaded = false; m.bobbinUp = false; } },
       ];
@@ -198,7 +259,7 @@
         if (s.finish) { s.finish(); J.update(); T.save(); scores[phases[ph]] = T.clamp(sc, 0, 100); ph++; if (ph >= phases.length) return finish(); return startPhase(); }
         if (s.pre) s.pre();
         if (s.wheel) { st.turned = 0; st.backTurn = false; if (s.check()) { stepIdx++; return runStep(); } }
-        cam(s.cam); renderPanel();
+        const tg = s.focus || s.tap || null; cam(s.cam, 700, tg); setMark(s.focus || s.tap || (s.wheel ? ['volan'] : null)); if (s.thread) { mark.style.display = ''; } renderPanel();
       };
       const doStep = () => { const s = steps[stepIdx]; if (s.do) s.do(); J.update(); stepIdx++; runStep(); };
             T._m3 = { doStep: () => doStep(), cur: () => steps[stepIdx], ph: () => phases[ph] }; // test kancası
@@ -217,7 +278,7 @@
         if (s.thread) row.append(T.btn('Baştan', () => { st.visited = []; J.setThread(['makara']); renderPanel(); }, 'ghost'));
         if (s.skip) row.append(T.btn(s.skip, skipStep, 'ghost'));
         L.controls.append(row);
-        L.controls.append(T.h('div', { class: 'row' }, T.btn('Kamera: genel', () => cam('front'), 'ghost small'), T.btn('Yakın', () => cam(s.cam), 'ghost small')));
+        L.controls.append(T.h('div', { class: 'row' }, T.btn('Kamera: genel', () => cam('front'), 'ghost small'), T.btn('Yakın', () => cam(s.cam, 700, s.focus || s.tap), 'ghost small')));
         const wk = { igne: 'igneTak', masura: 'masura', iplik: 'ipGecir', alt: 'ipGecir', bakim: 'bakim' }[p];
         if (wk) L.controls.append(T.btn('Usta defteri', () => { const w = T.wiki(wk); T.learn(wk); T.modal({ title: w.b, body: `<p>${w.m}</p>` }); }, 'ghost'));
       };

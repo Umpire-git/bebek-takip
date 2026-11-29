@@ -192,7 +192,17 @@
       mv(J.dialWidth, 8.2, 21.6, 9.55); J.dialWidth.scale.setScalar(0.8);
       mv(J.revLever, 12.6, 9.4, 9.2);
       const top = 26.75;
-      mv(J.hot.iplikKilavuzu, -6, top - 0.15, 1.5); mv(J.hot.sariciKilavuzu, 2, top + 0.4, -5.6);
+      mv(J.hot.iplikKilavuzu, -6, top - 0.15, 1.5);
+      { // masura sarma kılavuzu: üstte, gerginlik diskli metal direk
+        const old = J.hot.sariciKilavuzu; old.visible = false; old.userData.hot = null;
+        const sg = new THREE.Group(); sg.position.set(2, top, -5.6); grp.add(sg);
+        const chr = new THREE.MeshStandardMaterial({ color: '#dfe3e7', metalness: 1, roughness: 0.18 });
+        const mk = (geo, y) => { const m = new THREE.Mesh(geo, chr); m.position.y = y; m.userData.hot = 'sariciKilavuzu'; m.castShadow = true; sg.add(m); return m; };
+        mk(new THREE.CylinderGeometry(0.75, 0.9, 0.4, 24), 0.2); mk(new THREE.CylinderGeometry(0.18, 0.18, 2.2, 12), 1.3);
+        mk(new THREE.CylinderGeometry(0.8, 0.8, 0.12, 24), 1.9); mk(new THREE.CylinderGeometry(0.8, 0.8, 0.12, 24), 2.15);
+        J.hot.sariciKilavuzu = sg.children[0];
+        J.anchors = J.anchors || {}; J.anchors.sariciKilavuzu = new THREE.Vector3(2, top + 2.0, -5.6);
+      }
       mv(J.spindle, 11.3, top + 1.6, -6.25); mv(J.stopper, 12.9, top - 0.3, -6.25); mv(J.bobbinTop, 11.3, top + 1.8, -6.25);
       mv(J.spoolPin, 6.3, top + 2.4, -6.25); mv(J.spool, 6.3, top + 3.0, -6.25);
       mv(J.tensionWheel, -8.4, 26.4, 6.6);
@@ -204,7 +214,19 @@
       mv(J.led, -15, 13.25, 3); 
       J.hookArea.position.set(-15, 4.1, 13.7); J.hookCover.position.set(-15, 1.1, 15.6);
       J.hookCover.children.forEach((m, i) => { if (i === 0) { m.scale.set(0.86, 0.85, 0.5); m.material = new THREE.MeshPhysicalMaterial({ color: '#e8e5e0', roughness: 0.4, clearcoat: 0.4 }); } else m.position.y = 4.55; });
-      J.ext.visible = false; J.state.extVisible = false;
+      // uzatma tablası (aksesuar kutusu): serbest kolun önünü ve sol ucunu saran beyaz kapak; çıkarılınca çağanoz kapağı açığa çıkar
+      J.ext.clear();
+      const ew = new THREE.MeshPhysicalMaterial({ color: '#efede8', roughness: 0.38, clearcoat: 0.45, clearcoatRoughness: 0.35 });
+      const er = (w, h, d, r, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.RoundedBoxGeometry(w, h, d, 4, r), mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; m.userData.hot = 'uzatmaTablasi'; J.ext.add(m); return m; };
+      er(18, 9.8, 1.5, 0.6, ew, -14.6, 1.75, 16.6);        // ön kapak
+      er(1.6, 10.6, 14, 0.6, ew, -23.6, 2.1, 10.2);        // sol uç
+      er(5.2, 0.6, 14, 0.25, ew, -21, 7.25, 10.2);         // üst şerit (plakanın solu)
+      er(17.4, 0.35, 0.2, 0.1, J.accentMat, -14.6, 4.2, 17.4); // renk şeridi
+      er(2.6, 0.5, 0.4, 0.2, new THREE.MeshStandardMaterial({ color: '#2a2c2f', roughness: 0.6 }), -9.5, 6.1, 17.3); // tutma girintisi
+      J.hot.uzatmaTablasi = J.ext.children[0];
+      J.extOff = { x: -22, z: 11 };
+      J.bcOut = new THREE.Vector3(9, -6.85, 9); // çıkarılan masura mekiği: makinenin önünde masada
+      J.spX = 11.3; J.pinY = top + 2.4;
       if (J.plate) J.plate.position.y += 0.06;
       J.shellLoaded = true; J.update(); J.refreshThread && J.refreshThread(); if (T.G3) T.G3.dirty = true;
     });
@@ -224,17 +246,17 @@
     const li = s.len === 'SS' ? 5 : s.len; J.dialLen.rotation.z = (li / 6) * Math.PI * 2;
     J.dialWidth.rotation.z = (s.width / 6) * Math.PI * 2;
     J.tensionWheel.rotation.x = -s.tension * 0.62;
-    J.ext.position.x = s.ext ? 0 : -36; J.ext.position.z = s.ext ? 0 : 14; J.ext.visible = s.extVisible !== false;
+    const eo = J.extOff || { x: -36, z: 14 }; J.ext.position.x = s.ext ? 0 : eo.x; J.ext.position.z = s.ext ? 0 : eo.z; J.ext.visible = s.extVisible !== false;
     J.hookCover.rotation.x = s.hook ? 1.45 : 0;
     if (J.hookClipOn) J.hookClipOn.value = s.hook ? 1 : 0;
     // masura mekiği: takılıyken yuvada; çıkarılınca öne alınır ve açık tarafı (masura) görünecek şekilde çevrilir
     if (s.caseIn !== false) { J.bobbinCase.position.copy(J.bcHome); J.bobbinCase.rotation.set(0, 0, 0); }
-    else { J.bobbinCase.position.set(7, -2.9, 3.4); J.bobbinCase.rotation.set(Math.PI / 2, 0, 0.5); } // masada, masura yukarı bakıyor
+    else { J.bobbinCase.position.copy(J.bcOut || new THREE.Vector3(7, -2.9, 3.4)); J.bobbinCase.rotation.set(Math.PI / 2, 0, 0.5); } // masada, masura yukarı bakıyor
     J.caseTail.visible = s.caseIn !== false;
     J.threader.position.y = s.threader ? 16 : 17.5;
     J.bhLever.position.y = s.bh ? 15.8 : 17.2;
-    J.spool.visible = !!s.spool; J.spoolPin.position.y = s.spool ? 30.6 : 29;
-    J.bobbinTop.visible = !!s.bobbinTop; J.bobbinTop.position.x = s.spindleRight ? 9.8 : 8.8; J.spindle.position.x = s.spindleRight ? 9.8 : 8.8;
+    J.spool.visible = !!s.spool; J.spoolPin.position.y = J.pinY != null ? J.pinY - (s.spool ? 0 : 1.2) : (s.spool ? 30.6 : 29);
+    J.bobbinTop.visible = !!s.bobbinTop; const sx = J.spX != null ? J.spX : 8.8; J.bobbinTop.position.x = s.spindleRight ? sx + 1 : sx; J.spindle.position.x = s.spindleRight ? sx + 1 : sx;
     if (J.bobbinTop.visible) J.bobbinTop.scale.set(0.6 + 0.4 * (s.bobbinFill || 0), 1, 0.6 + 0.4 * (s.bobbinFill || 0));
     if (T.G3) T.G3.dirty = true;
   };
@@ -252,7 +274,7 @@
       case 'kilavuz2': return V(J.NEEDLE.x - 0.3, J.needleBar.position.y + 1.1, J.NEEDLE.z + 0.8);
       case 'igne': return V(J.NEEDLE.x, J.needleBar.position.y - 3.4, J.NEEDLE.z + 0.2);
       case 'uc': return V(J.NEEDLE.x + 0.4, J.NEEDLE.bed + 0.1, J.NEEDLE.z - 4);
-      case 'sariciKilavuzu': { const p = J.hot.sariciKilavuzu.position; return V(p.x, p.y + 0.5, p.z); }
+      case 'sariciKilavuzu': { if (J.anchors && J.anchors.sariciKilavuzu) return J.anchors.sariciKilavuzu.clone(); const p = J.hot.sariciKilavuzu.position; return V(p.x, p.y + 0.5, p.z); }
       case 'bobin': { const p = J.bobbinTop.position; return V(p.x, p.y, p.z); }
       default: return null;
     }
