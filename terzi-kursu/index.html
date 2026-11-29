@@ -1,0 +1,760 @@
+<title>Janome ile Terzilik</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Düzen: solda ders listesi (kalıp kâğıdı şeridi), sağda okunaklı ders sütunu; çizimler kalıp kâğıdı ızgarasında. */
+:root {
+  --paper: #fbfcfd;      /* kalıp kâğıdı */
+  --paper-2: #eef2f6;
+  --grid: rgba(40, 70, 120, 0.08);
+  --ink: #18233a;        /* lacivert mürekkep */
+  --ink-soft: #4f5b72;
+  --line: #c9d2de;
+  --accent: #2346a8;     /* terzi kalemi mavisi */
+  --mark: #c8323a;       /* kırmızı işaret tebeşiri */
+  --ok: #217a49;
+  --ok-bg: #e3f3e9;
+  --warn-bg: #fdf1dc;
+  --warn: #92560a;
+  --f-head: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Source Sans 3", system-ui, -apple-system, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #111722; --paper-2: #182131; --grid: rgba(160, 190, 240, 0.07); --ink: #e6ebf3; --ink-soft: #a6b1c4; --line: #2c3850;
+  --accent: #8fb0ff; --mark: #ff7b80; --ok: #6fd39a; --ok-bg: #173327; --warn-bg: #33270f; --warn: #f2c06b; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: #111722; --paper-2: #182131; --grid: rgba(160, 190, 240, 0.07); --ink: #e6ebf3; --ink-soft: #a6b1c4; --line: #2c3850;
+  --accent: #8fb0ff; --mark: #ff7b80; --ok: #6fd39a; --ok-bg: #173327; --warn-bg: #33270f; --warn: #f2c06b; color-scheme: dark }
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { background: var(--paper); color: var(--ink); font: 18px/1.55 var(--f-body); -webkit-text-size-adjust: 100%; }
+.app { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: 100%; }
+nav { background: var(--paper-2); border-right: 1px solid var(--line); padding-block: 20px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: 16px; position: sticky; top: env(safe-area-inset-top, 0px); height: 100vh; overflow-y: auto; }
+.brand { font: 800 22px/1.1 var(--f-head); letter-spacing: 0.01em; margin: 0 0 4px; }
+.brand small { display: block; font: 600 13px var(--f-mono); color: var(--ink-soft); letter-spacing: 0.04em; margin-top: 6px; }
+.prog { margin: 14px 0 18px; font: 600 14px var(--f-body); color: var(--ink-soft); }
+.prog .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 6px; }
+.prog .bar i { display: block; height: 100%; background: var(--ok); }
+.mod { margin-top: 16px; }
+.mod h3 { font: 700 12px var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 6px; }
+.mod a { display: grid; grid-template-columns: 22px 1fr; gap: 6px; align-items: start; color: var(--ink); text-decoration: none; padding: 7px 8px; border-radius: 6px; font-size: 16px; line-height: 1.3; }
+.mod a:hover { background: var(--paper); }
+.mod a.on { background: var(--accent); color: var(--paper); }
+.mod a .ck { font: 700 13px var(--f-mono); color: var(--ink-soft); padding-top: 1px; }
+.mod a.done .ck { color: var(--ok); }
+.mod a.on .ck { color: var(--paper); }
+main { padding-block: 28px 80px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 24px 24px; min-width: 0; }
+.lesson { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+.mobnav { display: none; }
+.eyebrow { font: 700 13px var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--mark); }
+h1 { font: 800 clamp(30px, 4.4vw, 42px)/1.08 var(--f-head); margin: 4px 0 0; text-wrap: balance; }
+h2 { font: 800 24px/1.2 var(--f-head); margin: 10px 0 0; text-wrap: balance; }
+.lead { font-size: 20px; color: var(--ink-soft); margin: 0; max-width: 62ch; }
+p { margin: 0; max-width: 65ch; }
+.box { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+.need { display: flex; flex-direction: column; gap: 6px; }
+.need h4, .tips h4 { font: 700 13px var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 4px; color: var(--ink-soft); }
+ul.plain { margin: 0; padding-left: 20px; } ul.plain li { margin: 3px 0; }
+ol.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; counter-reset: s; }
+ol.steps > li { counter-increment: s; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+ol.steps > li::before { content: counter(s); font: 800 22px/1 var(--f-head); color: var(--paper); background: var(--ink); width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; }
+ol.steps > li.chk { cursor: pointer; }
+ol.steps > li.chk.ok { border-color: var(--ok); background: var(--ok-bg); }
+ol.steps > li.chk.ok::before { content: "✓"; background: var(--ok); }
+.st b { font-weight: 700; }
+.st .why { display: block; color: var(--ink-soft); font-size: 16px; margin-top: 4px; }
+figure { margin: 6px 0 0; }
+figure svg { width: 100%; height: auto; display: block; max-height: 420px; }
+figcaption { font-size: 15px; color: var(--ink-soft); margin-top: 6px; }
+.tips { border-left: 4px solid var(--ok); background: var(--ok-bg); border-radius: 0 10px 10px 0; padding: 12px 16px; }
+.tips.bad { border-left-color: var(--warn); background: var(--warn-bg); }
+.tips.bad h4 { color: var(--warn); }
+.tips ul { margin: 0; padding-left: 20px; } .tips li { margin: 4px 0; }
+.foot { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 18px; margin-top: 6px; }
+.btn { font: 700 17px var(--f-body); border-radius: 8px; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); padding: 11px 18px; min-height: 48px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+.btn.pri { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+.btn.done { background: var(--ok); border-color: var(--ok); color: var(--paper); }
+.btn:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+table { border-collapse: collapse; width: 100%; font-size: 16px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 700 13px var(--f-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
+td.n, .n { font-family: var(--f-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tw { overflow-x: auto; }
+.form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.form label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 16px; }
+.form label span { font-weight: 400; color: var(--ink-soft); font-size: 14px; }
+.form input, .form select { font: 700 22px var(--f-mono); padding: 8px 10px; border-radius: 8px; border: 2px solid var(--line); background: var(--paper); color: var(--ink); width: 100%; min-width: 0; }
+.sample { font: 700 13px var(--f-mono); color: var(--warn); background: var(--warn-bg); padding: 4px 8px; border-radius: 6px; align-self: flex-start; }
+.res { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.res div { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.res b { display: block; font: 700 24px var(--f-mono); color: var(--accent); }
+.res span { font-size: 14px; color: var(--ink-soft); }
+.draft { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.draft svg { width: 100%; height: auto; max-height: 560px; }
+.dctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.dctl .n { font-size: 15px; color: var(--ink-soft); }
+.dstep { font-size: 18px; min-height: 3.2em; }
+.dstep b { color: var(--accent); }
+/* SVG çizim sınıfları */
+.s-l { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.s-t { fill: none; stroke: var(--ink-soft); stroke-width: 1.2; }
+.s-a { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.s-m { fill: none; stroke: var(--mark); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.s-d { fill: none; stroke: var(--ink-soft); stroke-width: 1.4; stroke-dasharray: 5 4; }
+.s-md { fill: none; stroke: var(--mark); stroke-width: 2; stroke-dasharray: 6 4; }
+.f-p { fill: var(--paper-2); stroke: var(--ink); stroke-width: 2; }
+.f-w { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
+.f-i { fill: var(--ink); }
+.f-a { fill: var(--accent); }
+.f-m { fill: var(--mark); }
+.f-s { fill: var(--ink-soft); }
+.tx { fill: var(--ink); font: 600 15px var(--f-body); }
+.tx-s { fill: var(--ink-soft); font: 500 13px var(--f-body); }
+.tx-n { fill: var(--accent); font: 700 14px var(--f-mono); }
+.tx-m { fill: var(--mark); font: 700 14px var(--f-body); }
+.lbl circle { fill: var(--ink); } .lbl text { fill: var(--paper); font: 700 13px var(--f-mono); }
+@media (max-width: 900px) {
+  .app { grid-template-columns: 1fr; }
+  nav { display: none; }
+  .mobnav { display: flex; flex-direction: column; gap: 8px; }
+  .mobnav select { font: 600 17px var(--f-body); padding: 10px; border-radius: 8px; border: 2px solid var(--line); background: var(--paper); color: var(--ink); width: 100%; }
+  body { font-size: 17px; }
+  ol.steps > li { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="app">
+  <nav id="nav" aria-label="Dersler"></nav>
+  <main><div class="lesson" id="lesson"></div></main>
+</div>
+
+<script>
+'use strict';
+// ---------- küçük yardımcılar ----------
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('terzikurs.' + k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } },
+  set(k, v) { try { localStorage.setItem('terzikurs.' + k, JSON.stringify(v)); } catch (_) {} },
+};
+const cm = (v, d = 1) => (Math.round(v * 10 ** d) / 10 ** d).toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: d }) + ' cm';
+const svg = (w, h, body, label) => `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label || '')}">${body}</svg>`;
+const T = (x, y, s, c = 'tx', a = 'start') => `<text x="${x}" y="${y}" class="${c}" text-anchor="${a}">${s}</text>`;
+const N = (x, y, n) => `<g class="lbl"><circle cx="${x}" cy="${y}" r="11"/><text x="${x}" y="${y + 4.5}" text-anchor="middle">${n}</text></g>`;
+const arrowDef = `<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="f-a"/></marker><marker id="arm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="f-m"/></marker></defs>`;
+
+// ---------- ölçüler ----------
+const SAMPLE = { bel: 72, basen: 98, basenY: 20, boy: 60, kumasEn: 140 };
+const getM = () => Object.assign({}, SAMPLE, store.get('olcu', {}));
+const isSample = () => !store.get('olcuKayit', false);
+
+// ---------- çizimler ----------
+const FIG = {
+  // Janome 1522 önden şema (parça adları)
+  makine: () => svg(720, 430, arrowDef + `
+    <rect x="40" y="330" width="640" height="20" rx="6" class="f-p"/>
+    <path d="M70 330 V292 Q70 276 86 276 H360 V330 Z" class="f-w"/>
+    <path d="M360 330 V250 Q360 236 374 236 H600 Q628 236 628 264 V330 Z" class="f-w"/>
+    <path d="M500 236 V120 H600 V236" class="f-w"/>
+    <path d="M150 70 Q150 50 170 50 H580 Q610 50 610 80 V130 H230 V180 Q230 196 214 196 H166 Q150 196 150 180 Z" class="f-w"/>
+    <rect x="200" y="196" width="10" height="56" class="f-s"/>
+    <line x1="205" y1="252" x2="205" y2="272" class="s-l"/>
+    <rect x="186" y="262" width="34" height="10" rx="3" class="f-s"/>
+    <rect x="170" y="274" width="70" height="4" class="f-s"/>
+    <rect x="166" y="282" width="64" height="40" rx="6" class="s-d"/>
+    <rect x="78" y="282" width="270" height="44" rx="10" class="s-md"/>
+    <rect x="234" y="70" width="8" height="40" rx="3" class="f-i"/>
+    <circle cx="200" cy="92" r="16" class="f-p"/>
+    <circle cx="624" cy="170" r="40" class="f-p"/><circle cx="624" cy="170" r="12" class="f-w"/>
+    <circle cx="550" cy="170" r="24" class="f-p"/><circle cx="550" cy="170" r="6" class="f-i"/>
+    <circle cx="400" cy="92" r="15" class="f-p"/><circle cx="450" cy="92" r="15" class="f-p"/>
+    <rect x="520" y="206" width="56" height="12" rx="5" class="f-i"/>
+    <line x1="300" y1="50" x2="300" y2="18" class="s-l"/><rect x="284" y="20" width="32" height="26" rx="4" class="f-m"/>
+    <line x1="520" y1="50" x2="520" y2="34" class="s-l"/><rect x="510" y="30" width="20" height="8" rx="2" class="f-s"/>
+    <rect x="180" y="44" width="16" height="6" class="f-i"/>
+    ${N(300, 8, 1)}${N(560, 22, 2)}${N(188, 30, 3)}${N(170, 110, 4)}${N(252, 90, 5)}
+    ${N(186, 236, 6)}${N(150, 266, 7)}${N(260, 296, 8)}${N(120, 304, 9)}${N(68, 252, 10)}
+    ${N(684, 146, 11)}${N(550, 214, 12)}${N(400, 126, 13)}${N(450, 126, 14)}${N(548, 254, 15)}
+    ${T(360, 410, 'Arkada: 16 ayak kaldırma kolu · Sağ yanda: 17 güç düğmesi · Solda: 18 iplik kesici', 'tx-s', 'middle')}`, 'Janome 1522 parça şeması'),
+
+  igne: () => svg(640, 300, arrowDef + `
+    <rect x="80" y="30" width="34" height="60" rx="4" class="f-p"/>
+    ${T(97, 22, 'İğne mili', 'tx-s', 'middle')}
+    <rect x="70" y="90" width="54" height="34" rx="5" class="f-w"/>
+    <circle cx="136" cy="107" r="11" class="f-p"/>${T(156, 112, 'kelepçe vidası', 'tx-s')}
+    <path d="M90 124 H104 V230 L97 262 L90 230 Z" class="f-w"/>
+    <ellipse cx="97" cy="218" rx="2.5" ry="6" class="f-i"/>
+    <line x1="88" y1="132" x2="88" y2="150" class="s-m"/>
+    ${T(260, 30, 'İğnenin gövdesi (üst kalın kısım):', 'tx')}
+    <path d="M300 60 a40 40 0 1 1 0 80 Z" class="f-p"/><line x1="300" y1="60" x2="300" y2="140" class="s-m"/>
+    ${T(296, 162, 'Düz yüz', 'tx-m', 'end')}${T(350, 162, 'Yuvarlak yüz', 'tx-s')}
+    ${T(260, 196, 'Kullanıcı tarafında: yuvarlak yüz ve uzun oluk', 'tx')}
+    ${T(260, 220, 'Arkaya bakan: düz yüz', 'tx-m')}
+    <path d="M470 100 L560 100" class="s-a" marker-end="url(#ar)"/>${T(470, 90, 'makinenin arkası', 'tx-s')}
+    <path d="M97 270 V292" class="s-a" marker-start="url(#ar)"/>
+    ${T(110, 290, 'Sonuna kadar yukarı it', 'tx-n')}`, 'İğne yönü: düz yüz arkaya'),
+
+  masuraSar: () => svg(640, 260, arrowDef + `
+    <rect x="20" y="170" width="600" height="26" rx="8" class="f-w"/>
+    <rect x="180" y="96" width="44" height="74" rx="6" class="f-p"/>${T(240, 110, 'Makara', 'tx-s')}
+    <line x1="202" y1="70" x2="202" y2="96" class="s-l"/>
+    <rect x="72" y="146" width="20" height="24" rx="3" class="f-i"/>${T(82, 214, 'Sarma kılavuzu', 'tx-s', 'middle')}
+    <circle cx="82" cy="140" r="9" class="f-p"/>
+    <rect x="430" y="122" width="40" height="48" rx="4" class="f-w"/><line x1="450" y1="104" x2="450" y2="170" class="s-l"/>
+    ${T(450, 214, 'Sarma mili + masura', 'tx-s', 'middle')}
+    <rect x="490" y="146" width="30" height="24" rx="4" class="f-s"/>${T(560, 160, 'durdurucu', 'tx-s')}
+    <path d="M202 100 C150 60 90 80 82 132 C76 150 260 150 430 132" class="s-m"/>
+    <path d="M472 146 L520 146" class="s-a" marker-end="url(#ar)"/>${T(496, 120, 'sağa it', 'tx-n', 'middle')}
+    ${N(202, 50, 1)}${N(60, 116, 2)}${N(410, 110, 3)}${N(540, 120, 4)}`, 'Masura sarma: makara, kılavuz, sarma mili'),
+
+  mekik: () => svg(640, 300, arrowDef + `
+    <circle cx="160" cy="150" r="96" class="f-p"/><circle cx="160" cy="150" r="58" class="f-w"/><circle cx="160" cy="150" r="12" class="f-i"/>
+    <path d="M160 150 m-58 0 a58 58 0 0 1 58 -58" class="s-l"/>
+    <path d="M226 110 Q260 150 220 196" class="s-m"/>
+    <path d="M208 90 A82 82 0 0 1 238 150" class="s-a" marker-end="url(#ar)"/>
+    ${T(160, 270, 'Açık taraftan bakış', 'tx-s', 'middle')}
+    ${T(250, 100, 'saat yönünde döner', 'tx-n')}
+    <path d="M224 196 L300 230" class="s-m"/>${T(306, 236, 'iplik ucu', 'tx-m')}
+    <rect x="400" y="60" width="180" height="180" rx="90" class="f-p"/>
+    <rect x="470" y="40" width="40" height="40" rx="6" class="f-w"/>${T(490, 32, 'boynuz', 'tx-s', 'middle')}
+    <rect x="482" y="120" width="16" height="60" rx="4" class="f-i"/>${T(510, 160, 'mandal', 'tx-s')}
+    <path d="M572 110 Q600 150 574 196" class="s-l"/>${T(600, 222, 'yarık + yay', 'tx-s', 'end')}
+    ${T(490, 272, 'Mekiğin kapalı yüzü', 'tx-s', 'middle')}`, 'Masura mekiği: masura saat yönünde döner'),
+
+  iplik: () => svg(640, 360, arrowDef + `
+    <path d="M80 40 H560 Q600 40 600 80 V140 H210 V300 H120 Q80 300 80 260 Z" class="f-w"/>
+    <rect x="160" y="130" width="10" height="150" class="f-p"/><rect x="190" y="110" width="10" height="170" class="f-p"/>
+    <circle cx="452" cy="26" r="10" class="f-m"/>${T(472, 30, 'makara', 'tx-s')}
+    <rect x="300" y="36" width="20" height="8" class="f-i"/>
+    <rect x="170" y="100" width="24" height="12" rx="3" class="f-s"/>
+    <circle cx="140" cy="300" r="5" class="f-i"/>
+    <path d="M452 30 L310 38 L195 70 L195 270 Q182 290 170 270 L170 120 L165 100 L150 120 L140 296" class="s-m"/>
+    ${N(310, 20, 1)}${N(222, 200, 2)}${N(182, 300, 3)}${N(170, 82, 4)}${N(118, 210, 5)}${N(140, 330, 6)}
+    ${T(330, 190, '1 Üstteki iplik kılavuzu', 'tx')}
+    ${T(330, 214, '2 Sağ kanaldan aşağı (gerginlik)', 'tx')}
+    ${T(330, 238, '3 Alttaki U dönüşü (yay tutucusu)', 'tx')}
+    ${T(330, 262, '4 Sol kanaldan yukarı, iplik kolu', 'tx')}
+    ${T(330, 282, '   (sağdan sola)', 'tx-s')}${T(330, 304, '5 Aşağı, iğne mili kılavuzu', 'tx')}
+    ${T(330, 328, '6 İğne deliği: önden arkaya', 'tx')}`, 'Üst iplik yolu'),
+
+  plaka: () => svg(640, 260, arrowDef + `
+    <rect x="60" y="40" width="520" height="180" rx="10" class="f-p"/>
+    <rect x="130" y="110" width="50" height="16" rx="4" class="f-i"/>
+    ${[0, 1, 2, 3].map((i) => `<rect x="${136 + i * 12}" y="140" width="6" height="40" class="f-s"/>`).join('')}
+    ${[[1, '10'], [1.5, '15'], [2, '20']].map(([d, l], i) => `<line x1="${155 + d * 120}" y1="40" x2="${155 + d * 120}" y2="220" class="${i === 1 ? 's-m' : 's-t'}"/>${T(155 + d * 120, 238, l + ' mm', i === 1 ? 'tx-m' : 'tx-s', 'middle')}`).join('')}
+    <rect x="335" y="20" width="200" height="220" class="s-d"/>
+    ${T(155, 100, 'iğne', 'tx-s', 'middle')}${T(440, 70, 'kumaşın kenarı', 'tx-s', 'middle')}
+    <path d="M440 76 L337 120" class="s-a" marker-end="url(#ar)"/>`, 'İğne plakasındaki dikiş payı çizgileri'),
+
+  kose: () => svg(640, 260, arrowDef + `
+    <rect x="40" y="30" width="260" height="200" class="f-p"/>
+    <path d="M70 200 V60 H270" class="s-d"/>
+    <path d="M70 200 V60" class="s-m"/>
+    <circle cx="70" cy="60" r="6" class="f-m"/>${T(84, 52, 'iğne kumaşta dur', 'tx-m')}
+    <path d="M100 90 A40 40 0 0 1 140 60" class="s-a" marker-end="url(#ar)"/>
+    ${T(170, 120, 'ayağı kaldır,', 'tx-s')}${T(170, 140, 'kumaşı çevir,', 'tx-s')}${T(170, 160, 'ayağı indir', 'tx-s')}
+    <rect x="360" y="30" width="240" height="200" class="f-p"/>
+    <path d="M380 210 Q470 30 590 60" class="s-d"/>
+    ${T(480, 216, 'eğri: yavaş dik,', 'tx-s', 'middle')}${T(480, 234, 'sık sık hizala', 'tx-s', 'middle')}`, 'Köşe dönme ve eğri dikiş'),
+
+  gerginlik: () => svg(640, 300, `
+    ${['Doğru', 'Üst gerginlik fazla', 'Üst gerginlik az'].map((lb, i) => {
+      const y = 50 + i * 90; const up = i === 1 ? 10 : 0, dn = i === 2 ? 10 : 0;
+      return `${T(20, y - 18, lb, i ? 'tx-m' : 'tx')}
+        <line x1="20" y1="${y + 20}" x2="300" y2="${y + 20}" class="s-t"/><line x1="20" y1="${y + 40}" x2="300" y2="${y + 40}" class="s-t"/>
+        <path d="M20 ${y + 20 - 0} ${[0, 1, 2, 3, 4].map((k) => `H${50 + k * 56} V${y + 30 + (i === 1 ? -10 : i === 2 ? 20 : 0)} V${y + 20}`).join(' ')} H300" class="s-a"/>
+        <path d="M20 ${y + 40} ${[0, 1, 2, 3, 4].map((k) => `H${50 + k * 56} V${y + 30 + (i === 1 ? -10 : i === 2 ? 20 : 0)} V${y + 40}`).join(' ')} H300" class="s-m"/>
+        ${T(330, y + 26, i === 0 ? 'İki iplik kumaşın içinde kilitlenir.' : i === 1 ? 'Alt iplik üstte görünür.' : 'Üst iplik altta ilmek yapar.', 'tx')}
+        ${T(330, y + 48, i === 0 ? 'Janome 1522 için başlangıç: 4' : i === 1 ? 'Gerginlik düğmesini küçük sayıya çevir.' : 'Gerginlik düğmesini büyük sayıya çevir.', 'tx-s')}`;
+    }).join('')}
+    ${T(20, 292, 'Mavi: üst iplik   Kırmızı: alt iplik   Çizgiler: kumaşın iki yüzü', 'tx-s')}`, 'Gerginlik ayarını dikişten okumak'),
+
+  zikzak: () => svg(640, 200, `
+    <rect x="30" y="40" width="580" height="120" class="f-p"/>
+    <line x1="30" y1="60" x2="610" y2="60" class="s-t"/>
+    <path d="M40 150 ${Array.from({ length: 28 }, (_, i) => `L${40 + i * 20 + 10} ${i % 2 ? 150 : 120}`).join(' ')}" class="s-a"/>
+    <line x1="30" y1="160" x2="610" y2="160" class="s-l"/>
+    ${T(320, 190, 'Zikzağın sağ ucu kumaşın kenarına ya da hemen dışına düşsün.', 'tx-s', 'middle')}
+    ${T(36, 30, 'Desen C · en 4–5 · boy 1,5–2', 'tx-n')}`, 'Zikzakla kenar temizleme'),
+
+  olcu: () => svg(440, 520, arrowDef + `<g transform="translate(30 0)">
+    <path d="M210 40 m-26 0 a26 30 0 1 0 52 0 a26 30 0 1 0 -52 0" class="f-w"/>
+    <path d="M196 70 L192 92 Q150 98 132 112 L116 210 L130 214 L150 138 L156 210 Q146 250 144 300 L156 486 H196 L206 320 H214 L224 486 H264 L276 300 Q274 250 264 210 L270 138 L290 214 L304 210 L288 112 Q270 98 228 92 L224 70 Z" class="f-w"/>
+    <ellipse cx="210" cy="212" rx="56" ry="8" class="s-m"/>${T(282, 216, 'Bel', 'tx-m')}
+    <ellipse cx="210" cy="286" rx="70" ry="9" class="s-a"/>${T(286, 304, 'Basen', 'tx-n')}
+    <path d="M100 212 V286" class="s-a" marker-start="url(#ar)" marker-end="url(#ar)"/>${T(94, 244, 'Basen', 'tx-n', 'end')}${T(94, 262, 'yük.', 'tx-n', 'end')}
+    <path d="M330 212 V430" class="s-m" marker-start="url(#arm)" marker-end="url(#arm)"/>${T(338, 330, 'Etek boyu', 'tx-m')}</g>`, 'Ölçü alma noktaları'),
+
+  lastikSira: () => svg(640, 300, arrowDef + `
+    <path d="M60 40 H260 L280 260 H40 Z" class="f-p"/>
+    <path d="M60 40 L40 260" class="s-m"/><path d="M260 40 L280 260" class="s-m"/>
+    ${T(160, 150, 'ön + arka', 'tx-s', 'middle')}${T(160, 170, 'yüz yüze', 'tx-s', 'middle')}
+    <rect x="360" y="40" width="240" height="40" class="f-w"/><line x1="360" y1="62" x2="600" y2="62" class="s-d"/>
+    <path d="M440 62 H560" class="s-a" marker-end="url(#ar)"/>${T(480, 104, 'lastik kanalı', 'tx-n', 'middle')}
+    <rect x="360" y="220" width="240" height="40" class="f-w"/><line x1="360" y1="236" x2="600" y2="236" class="s-d"/>
+    ${T(480, 290, 'etek ucu: 1 + 3 cm kıvır', 'tx-n', 'middle')}`, 'Lastikli etek dikiş sırası'),
+
+  pens: () => svg(640, 260, arrowDef + `
+    <path d="M80 30 L130 220 L180 30" class="s-m"/>
+    <line x1="130" y1="30" x2="130" y2="230" class="s-d"/>
+    <circle cx="130" cy="220" r="5" class="f-m"/>
+    ${T(200, 60, 'Pensi ortadan katla, kenarları üst üste getir.', 'tx')}
+    ${T(200, 90, 'Genişten başla, uca doğru incelt.', 'tx')}
+    ${T(200, 120, 'Son 1 cm’de katın kenarına paralel in.', 'tx')}
+    ${T(200, 150, 'Uçta geri dikiş yapma: iplikleri düğümle.', 'tx-m')}
+    ${T(200, 190, 'Ütüle: ön ve arka pensler ortaya doğru yatar.', 'tx-s')}`, 'Pens dikimi'),
+};
+
+// ---------- kalıp hesapları ----------
+const lastikCalc = (M, bolluk) => {
+  const K = M.basen, B = M.bel, L = M.boy;
+  const toplam = Math.max(K * bolluk, K + 10);
+  const lastikEn = 3; // cm
+  const kanal = lastikEn + 0.5 + 1; // kıvrım + iç kıvırma
+  const panelEn = toplam / 2 + 2 * 1.5;
+  const panelBoy = L + kanal * 1 + 1 + 4; // bel kanalı + 1 iç kıvırma + etek ucu 4
+  const lastik = Math.round(B * 0.92) + 2;
+  const yanYana = panelEn * 2 <= M.kumasEn - 2;
+  const kumas = yanYana ? panelBoy + 5 : panelBoy * 2 + 5;
+  return { toplam, panelEn, panelBoy, lastik, lastikEn, kanal, yanYana, kumas };
+};
+const etekCalc = (M) => {
+  const K = M.basen, B = M.bel, h = M.basenY, L = M.boy;
+  const ceyrek = K / 4 + 0.5; // 2 cm toplam bolluk
+  const W = ceyrek * 2; // yarım etek: arka orta → ön orta
+  const fazla = ceyrek - B / 4; // her çeyrekte belden alınacak
+  const yan = Math.min(fazla / 2, 3);
+  const pens = fazla - yan;
+  const ikiPens = pens > 3.5;
+  return { K, B, h, L, ceyrek, W, fazla, yan, pens, ikiPens, onPensBoy: 9, arkaPensBoy: 13 };
+};
+
+// kalıp çizimi: adım adım
+const DRAFT_STEPS = [
+  (c) => `Kâğıda <b>${cm(c.W)}</b> eninde (basen ÷ 2 + 1), <b>${cm(c.L)}</b> boyunda bir dikdörtgen çiz. Sol kenar <b>arka orta</b>, sağ kenar <b>ön orta</b>, üst kenar <b>bel</b>.`,
+  (c) => `Belden <b>${cm(c.h)}</b> aşağıda yatay <b>basen çizgisini</b> çiz.`,
+  (c) => `Dikdörtgeni ortadan ikiye bölen dikey <b>yan çizgiyi</b> çiz: iki kenardan da <b>${cm(c.ceyrek)}</b>.`,
+  (c) => `Belde fazla kalan: çeyrek genişlik ${cm(c.ceyrek)} − bel÷4 ${cm(c.B / 4)} = <b>${cm(c.fazla)}</b>. Bunun <b>${cm(c.yan)}</b> kadarı yan dikişten alınır: yan çizginin iki yanında ${cm(c.yan)} içeri gel ve <b>1 cm yukarı</b> işaretle.`,
+  () => `Bu işaretlerden basen çizgisine doğru, yan çizgiye teğet inen <b>yumuşak kalça eğrisi</b> çiz. Eğri, basen çizgisinin hemen üstünde düzleşir.`,
+  () => `<b>Arka ortada</b> beli 1 cm aşağı indir. Arka ve ön bel çizgilerini, yan noktalara yumuşak eğriyle bağla.`,
+  (c) => `Kalan <b>${cm(c.pens)}</b> pense gider. ${c.ikiPens ? `Fazla geniş olduğu için iki pense böl: her biri <b>${cm(c.pens / 2)}</b>. ` : ''}Arka pens boyu <b>${cm(c.arkaPensBoy)}</b>, ön pens boyu <b>${cm(c.onPensBoy)}</b>. Pens ortası, bel çizgisinin ortasına yakın olsun.`,
+  () => `Kalıbı yan çizgiden kesip ikiye ayır: <b>arka</b> ve <b>ön</b>. Dikiş payı ekle: bel 1 cm, yanlar 1,5 cm, arka orta 2 cm (fermuar), etek ucu 4 cm. <b>Ön orta kumaş katına</b> konur, payı yoktur. Her parçaya düz boy oku çiz.`,
+];
+const draftSVG = (c, step) => {
+  const S = 6; const pad = 40; const w = c.W * S, h = c.L * S; const W = w + pad * 2 + 40, H = h + pad * 2 + 20;
+  const X = (v) => pad + v * S, Y = (v) => pad + 10 + v * S;
+  const mid = c.W / 2; const ys = -1;
+  let g = '';
+  // 1 dikdörtgen
+  g += `<rect x="${X(0)}" y="${Y(0)}" width="${w}" height="${h}" class="${step >= 7 ? 's-d' : 's-l'}"/>`;
+  g += T(X(0), Y(0) - 14, 'Arka orta', 'tx-s') + T(X(c.W), Y(0) - 14, 'Ön orta', 'tx-s', 'end');
+  g += `<text x="${X(c.W / 4)}" y="${Y(c.L) + 26}" class="tx-n" text-anchor="middle">${cm(c.W)} (tüm en)</text>`;
+  g += `<text x="${X(c.W) + 12}" y="${Y(c.L / 2)}" class="tx-n">${cm(c.L)}</text>`;
+  if (step >= 1) g += `<line x1="${X(0)}" y1="${Y(c.h)}" x2="${X(c.W)}" y2="${Y(c.h)}" class="s-t"/>` + T(X(c.W) - 6, Y(c.h) - 6, 'basen ' + cm(c.h), 'tx-s', 'end');
+  if (step >= 2) g += `<line x1="${X(mid)}" y1="${Y(0)}" x2="${X(mid)}" y2="${Y(c.L)}" class="${step >= 4 ? 's-t' : 's-a'}"/>`;
+  const bx = mid - c.yan, fx = mid + c.yan;
+  if (step >= 3) g += `<circle cx="${X(bx)}" cy="${Y(ys)}" r="5" class="f-m"/><circle cx="${X(fx)}" cy="${Y(ys)}" r="5" class="f-m"/>` + (step === 3 ? T(X(mid), Y(ys) - 12, cm(c.yan) + ' + ' + cm(c.yan), 'tx-m', 'middle') : '');
+  if (step >= 4) {
+    const cls = step >= 7 ? 's-l' : 's-a';
+    g += `<path d="M${X(bx)} ${Y(ys)} Q${X(mid - 0.2)} ${Y(c.h * 0.45)} ${X(mid)} ${Y(c.h)} L${X(mid)} ${Y(c.L)}" class="${cls}"/>`;
+    g += `<path d="M${X(fx)} ${Y(ys)} Q${X(mid + 0.2)} ${Y(c.h * 0.45)} ${X(mid)} ${Y(c.h)}" class="${cls}"/>`;
+  }
+  if (step >= 5) {
+    const cls = step >= 7 ? 's-l' : 's-a';
+    g += `<path d="M${X(0)} ${Y(1)} Q${X(bx * 0.55)} ${Y(1)} ${X(bx)} ${Y(ys)}" class="${cls}"/>`;
+    g += `<path d="M${X(fx)} ${Y(ys)} Q${X(fx + (c.W - fx) * 0.45)} ${Y(0)} ${X(c.W)} ${Y(0)}" class="${cls}"/>`;
+    g += `<line x1="${X(0)}" y1="${Y(1)}" x2="${X(0)}" y2="${Y(c.L)}" class="${cls}"/><line x1="${X(c.W)}" y1="${Y(0)}" x2="${X(c.W)}" y2="${Y(c.L)}" class="${cls}"/>`;
+    g += `<line x1="${X(0)}" y1="${Y(c.L)}" x2="${X(c.W)}" y2="${Y(c.L)}" class="${cls}"/>`;
+  }
+  if (step >= 6) {
+    const darts = c.ikiPens ? [1 / 3, 2 / 3] : [0.5]; const pw = c.ikiPens ? c.pens / 2 : c.pens;
+    darts.forEach((t) => {
+      const ax = bx * t, ay = 1 - (1 - ys) * t * 0.3 + 0.0; const fxp = fx + (c.W - fx) * (1 - t);
+      g += `<path d="M${X(ax - pw / 2)} ${Y(ay)} L${X(ax)} ${Y(ay + c.arkaPensBoy)} L${X(ax + pw / 2)} ${Y(ay)}" class="s-m"/>`;
+      g += `<path d="M${X(fxp - pw / 2)} ${Y(0)} L${X(fxp)} ${Y(c.onPensBoy)} L${X(fxp + pw / 2)} ${Y(0)}" class="s-m"/>`;
+    });
+  }
+  if (step >= 7) return piecesSVG(c, S, pad);
+  if (false) {
+    // dikiş payı (kesim çizgisi) — basit offset
+    const o = (v) => v * S;
+    g += `<path d="M${X(0) - o(2)} ${Y(1) - o(1)} L${X(bx) - o(0.2)} ${Y(ys) - o(1)} Q${X(mid - 1.2)} ${Y(c.h * 0.45)} ${X(mid) - o(1.5)} ${Y(c.h)} L${X(mid) - o(1.5)} ${Y(c.L) + o(4)} L${X(0) - o(2)} ${Y(c.L) + o(4)} Z" class="s-a"/>`;
+    g += `<path d="M${X(fx) + o(0.2)} ${Y(ys) - o(1)} L${X(c.W)} ${Y(0) - o(1)} L${X(c.W)} ${Y(c.L) + o(4)} L${X(mid) + o(1.5)} ${Y(c.L) + o(4)} L${X(mid) + o(1.5)} ${Y(c.h)} Q${X(mid + 1.2)} ${Y(c.h * 0.45)} ${X(fx) + o(0.2)} ${Y(ys) - o(1)} Z" class="s-a"/>`;
+    g += `<path d="M${X(mid / 2)} ${Y(c.h + 6)} V${Y(c.L - 8)}" class="s-l" marker-start="url(#ar)" marker-end="url(#ar)"/>` + T(X(mid / 2) + 8, Y(c.h + 14), 'düz boy', 'tx-s');
+    g += `<path d="M${X(mid * 1.5)} ${Y(c.h + 6)} V${Y(c.L - 8)}" class="s-l" marker-start="url(#ar)" marker-end="url(#ar)"/>` + T(X(mid * 1.5) + 8, Y(c.h + 14), 'düz boy', 'tx-s');
+    g += T(X(mid / 2), Y(c.h - 4), 'ARKA ×2', 'tx', 'middle') + T(X(mid * 1.5), Y(c.h - 4), 'ÖN ×1', 'tx', 'middle');
+    g += `<line x1="${X(c.W) + 4}" y1="${Y(2)}" x2="${X(c.W) + 4}" y2="${Y(c.L - 2)}" class="s-md"/>` + `<text x="${X(c.W) + 22}" y="${Y(c.L * 0.75)}" class="tx-m" transform="rotate(90 ${X(c.W) + 22} ${Y(c.L * 0.75)})">KUMAŞ KATI</text>`;
+    g += `<circle cx="${X(0)}" cy="${Y(19)}" r="5" class="f-m"/>` + T(X(0) + 10, Y(19) + 5, 'fermuar sonu', 'tx-m');
+  }
+  return svg(W, H, arrowDef + g, 'Etek temel kalıbı çizimi');
+};
+
+
+// adım 8: arka ve ön ayrı, dikiş paylarıyla
+const piecesSVG = (c, S, pad) => {
+  const G = 12; const mid = c.W / 2, bx = mid - c.yan, fx = mid + c.yan, h = c.h, Lb = c.L;
+  const Wd = (c.W + G + 6) * S + pad * 2, Hd = (Lb + 8) * S + pad * 2;
+  const X = (v) => pad + (v + 3) * S, Y = (v) => pad + (v + 2) * S;
+  const darts = c.ikiPens ? [1 / 3, 2 / 3] : [0.5]; const pw = c.ikiPens ? c.pens / 2 : c.pens;
+  let g = '';
+  // ARKA (net çizgi siyah, kesim çizgisi mavi)
+  g += `<path d="M${X(0)} ${Y(1)} Q${X(bx * 0.55)} ${Y(1)} ${X(bx)} ${Y(-1)} Q${X(mid - 0.2)} ${Y(h * 0.45)} ${X(mid)} ${Y(h)} L${X(mid)} ${Y(Lb)} L${X(0)} ${Y(Lb)} Z" class="s-l"/>`;
+  g += `<path d="M${X(-2)} ${Y(0)} Q${X(bx * 0.55)} ${Y(0)} ${X(bx + 0.4)} ${Y(-2)} Q${X(mid + 1.3)} ${Y(h * 0.45)} ${X(mid + 1.5)} ${Y(h)} L${X(mid + 1.5)} ${Y(Lb + 4)} L${X(-2)} ${Y(Lb + 4)} Z" class="s-a"/>`;
+  darts.forEach((t) => { const ax = bx * t, ay = 1 - 2 * t * 0.3; g += `<path d="M${X(ax - pw / 2)} ${Y(ay)} L${X(ax)} ${Y(ay + c.arkaPensBoy)} L${X(ax + pw / 2)} ${Y(ay)}" class="s-m"/>`; });
+  g += `<path d="M${X(mid / 2)} ${Y(h + 6)} V${Y(Lb - 8)}" class="s-l" marker-start="url(#ar)" marker-end="url(#ar)"/>` + T(X(mid / 2) + 8, Y(h + 14), 'düz boy', 'tx-s');
+  g += T(X(mid / 2), Y(Lb - 5), 'ARKA', 'tx', 'middle') + T(X(mid / 2), Y(Lb - 2), '2 adet kes', 'tx-s', 'middle');
+  g += `<circle cx="${X(0)}" cy="${Y(19)}" r="5" class="f-m"/>` + T(X(0) + 10, Y(19) + 5, 'fermuar sonu', 'tx-m');
+  // ÖN (sağa kaydırılmış)
+  const F = (v) => X(v + G);
+  g += `<path d="M${F(fx)} ${Y(-1)} Q${F(fx + (c.W - fx) * 0.45)} ${Y(0)} ${F(c.W)} ${Y(0)} L${F(c.W)} ${Y(Lb)} L${F(mid)} ${Y(Lb)} L${F(mid)} ${Y(h)} Q${F(mid + 0.2)} ${Y(h * 0.45)} ${F(fx)} ${Y(-1)} Z" class="s-l"/>`;
+  g += `<path d="M${F(fx - 0.4)} ${Y(-2)} Q${F(fx + (c.W - fx) * 0.45)} ${Y(-1)} ${F(c.W)} ${Y(-1)} L${F(c.W)} ${Y(Lb + 4)} L${F(mid - 1.5)} ${Y(Lb + 4)} L${F(mid - 1.5)} ${Y(h)} Q${F(mid - 1.3)} ${Y(h * 0.45)} ${F(fx - 0.4)} ${Y(-2)} Z" class="s-a"/>`;
+  darts.forEach((t) => { const fxp = fx + (c.W - fx) * (1 - t); g += `<path d="M${F(fxp - pw / 2)} ${Y(0)} L${F(fxp)} ${Y(c.onPensBoy)} L${F(fxp + pw / 2)} ${Y(0)}" class="s-m"/>`; });
+  g += `<path d="M${F(mid * 1.5)} ${Y(h + 6)} V${Y(Lb - 8)}" class="s-l" marker-start="url(#ar)" marker-end="url(#ar)"/>` + T(F(mid * 1.5) + 8, Y(h + 14), 'düz boy', 'tx-s');
+  g += T(F(mid * 1.5), Y(Lb - 5), 'ÖN', 'tx', 'middle') + T(F(mid * 1.5), Y(Lb - 2), '1 adet, katta', 'tx-s', 'middle');
+  g += `<line x1="${F(c.W) + 5}" y1="${Y(2)}" x2="${F(c.W) + 5}" y2="${Y(Lb - 2)}" class="s-md"/><text x="${F(c.W) + 22}" y="${Y(Lb * 0.6)}" class="tx-m" transform="rotate(90 ${F(c.W) + 22} ${Y(Lb * 0.6)})">KUMAŞ KATI</text>`;
+  g += T(X(0), Y(Lb + 4) + 26, 'Siyah: dikiş çizgisi · Mavi: kesim çizgisi (dikiş payı dahil) · Kırmızı: pens', 'tx-s');
+  return svg(Wd + 30, Hd + 20, arrowDef + g, 'Arka ve ön etek kalıbı, dikiş paylarıyla');
+};
+
+// ---------- dersler ----------
+const MODS = [
+  { id: 'm1', t: 'Başlamadan' },
+  { id: 'm2', t: 'Makineyi hazırla' },
+  { id: 'm3', t: 'İlk dikişler' },
+  { id: 'm4', t: 'Ölçü' },
+  { id: 'm5', t: 'Proje 1: Lastikli etek' },
+  { id: 'm6', t: 'Proje 2: Düz etek' },
+];
+const L = [
+  { id: 'malzeme', m: 'm1', t: 'Gerekli malzemeler', lead: 'Az ama doğru malzemeyle başla. Bu liste ilk iki projeye yeter.',
+    steps: [
+      ['<b>Terzi makası</b> (21–25 cm). Yalnızca kumaş kes; kâğıt kesersen çabuk körleşir.'],
+      ['<b>Küçük iplik makası</b> ya da sökme bıçağı (söküğün). Hata yapacaksın; söküp yeniden dikmek işin parçası.'],
+      ['<b>Mezura</b> (150 cm) ve <b>50 cm cetvel</b>. Kalıp çizerken cetvel, vücutta mezura.'],
+      ['<b>Terzi tebeşiri</b> ya da silinebilir kumaş kalemi, <b>toplu iğne</b>, <b>çengelli iğne</b> (lastik geçirmek için).'],
+      ['<b>Kalıp kâğıdı</b>: kraft, eski gazete kâğıdı ya da büyük boy ambalaj kâğıdı.'],
+      ['<b>İğne</b>: Janome ev tipi makine iğnesi (15×1 / HA×1), 11/75 ve 14/90. Streç kumaş için mavi uçlu.'],
+      ['<b>İplik</b>: %100 polyester dikiş ipliği; kumaşa yakın ya da bir ton koyu renk.'],
+      ['<b>İlk kumaş</b>: düz dokuma pamuklu poplin ya da keten-pamuk. Kaymaz, esnemez, ütüyü sever. Saten, şifon, streç kumaşları sonraya bırak.'],
+      ['<b>Ütü ve ütü masası</b>. Terzilikte dikiş kadar ütü önemlidir: her dikişten sonra ütülenir.'],
+    ],
+    tips: ['Kumaşı kesmeden önce yıka, kurut ve ütüle. Pamuklu ilk yıkamada çeker; kesimden sonra çekerse giysi küçülür.'],
+  },
+  { id: 'makine', m: 'm1', t: 'Makineni tanı: Janome 1522', lead: 'Derslerde bu adları kullanacağız. Makinenin karşısına geç ve her parçayı elinle bul.',
+    fig: 'makine', cap: 'Şematik ön görünüş. Ölçek gerçek değil; parçaların yerini gösterir.',
+    table: [['1', 'Makara pimi', 'İplik makarası takılır.'], ['2', 'Masura sarma mili', 'Alt ipliği masuraya sarar.'], ['3', 'İplik kılavuzu', 'Üst ipliğin ilk durağı.'], ['4', 'Gerginlik düğmesi', 'Üst ipliğin gerginliği (başlangıç 4).'], ['5', 'İplik kolu', 'Her dikişte iner kalkar; iplik bunun deliğinden geçer.'], ['6', 'İğne mili ve kelepçe vidası', 'İğne buraya takılır.'], ['7', 'Baskı ayağı', 'Kumaşı besleme dişlerine bastırır.'], ['8', 'İğne plakası', 'Üstündeki çizgiler dikiş payı kılavuzudur.'], ['9', 'Çağanoz kapağı', 'Arkasında masura mekiği durur (önden masuralı).'], ['10', 'Uzatma tablası', 'Aksesuar kutusu; çıkarınca serbest kol açılır.'], ['11', 'Volan', 'Her zaman kendine doğru çevrilir.'], ['12', 'Desen seçme düğmesi', 'B/A düz, C zikzak…'], ['13', 'Dikiş boyu düğmesi', 'Normal düz dikiş 2,5.'], ['14', 'Dikiş eni düğmesi', 'Zikzağın genişliği.'], ['15', 'Geri dikiş kolu', 'Basılı tuttukça geriye diker.'], ['16', 'Ayak kaldırma kolu', 'Makinenin arkasında.'], ['17', 'Güç düğmesi', 'Sağ yanda.'], ['18', 'İplik kesici', 'Sol yanda; ipliği burada kes.']],
+    tips: ['Parçaların yeri, makinenle birlikte gelen kılavuzun "Parça adları" sayfasıyla karşılaştırılmalı. Bir yer tutmuyorsa kılavuz doğrudur.'],
+  },
+  { id: 'igne', m: 'm2', t: 'İğne takma ve seçme', lead: 'Dikiş atlıyor, iplik kopuyorsa ilk şüpheli iğnedir. İğne her 8 saat dikişte bir değişir.',
+    steps: [
+      ['Güç düğmesini <b>kapat</b>.', 'İğnenin yakınında çalışırken pedala yanlışlıkla basılabilir.'],
+      ['Volanı <b>kendine doğru</b> çevirerek iğneyi en üste al. Baskı ayağını indir.'],
+      ['Kelepçe vidasını <b>saat yönünün tersine</b> çevirip gevşet, eski iğneyi aşağı çek.'],
+      ['Yeni iğnenin <b>düz yüzü arkaya</b> bakacak şekilde kelepçeye sok ve <b>sonuna kadar yukarı it</b>.', 'Yarım takılan iğne dikiş atlatır, plakaya çarpıp kırılabilir.', 'igne'],
+      ['Vidayı tornavidayla <b>sıkıca</b> sık. Gücü aç.'],
+    ],
+    table: [['Kumaş', 'İğne'], ['İnce: patiska, şifon', '11/75'], ['Orta: poplin, keten, gabardin', '14/90'], ['Kalın: kot, döşemelik', '16/100'], ['Streç: penye, likralı', 'Mavi uçlu (jarse) 11/75–14/90']],
+    tableHead: true,
+    bad: ['Düz yüzü öne takmak: makine hiç dikiş atmaz ya da sürekli atlar.', 'Eğri ya da körelmiş iğneyle devam etmek: kumaşta çekme ve delik yapar.'],
+  },
+  { id: 'masura', m: 'm2', t: 'Masura sarma', lead: 'Alt iplik masuraya sarılır. Düzgün, gergin sarılmış masura düzgün dikiş demek.',
+    fig: 'masuraSar', cap: '1 makara · 2 sarma kılavuzu · 3 sarma mili · 4 durdurucu',
+    steps: [
+      ['Makarayı makara pimine tak; iplik makaranın <b>arkasından</b> gelsin.'],
+      ['İpliği <b>masura sarma kılavuzunun</b> etrafından dolandır.', 'Kılavuz ipliğe gerginlik verir; atlanırsa masura gevşek ve yamuk sarılır.'],
+      ['İpliği boş masuranın deliğinden <b>içten dışa</b> geçir ve masurayı sarma miline tak.'],
+      ['Sarma milini <b>sağa it</b>. Bu konumda iğne çalışmaz, yalnızca masura döner.'],
+      ['İpliğin ucunu tutarak pedala bas; birkaç tur sonra dur, ucu masuranın dibinden kes.'],
+      ['Pedala tekrar bas. Masura dolunca durdurucu sarmayı keser. Mili <b>sola</b> geri al, ipliği kes.'],
+    ],
+    bad: ['Masurayı ağzına kadar doldurmak: yuvaya sıkışır.', 'Başka marka ya da yanlış boy masura kullanmak: alt iplik dengesiz çıkar. Makinenin kendi masuralarını kullan.'],
+  },
+  { id: 'mekik', m: 'm2', t: 'Masurayı takma (önden)', lead: 'Janome 1522 önden masuralıdır: masura, çağanoz kapağının arkasındaki masura mekiğine konur.',
+    fig: 'mekik', cap: 'Solda: masura mekiğine açık tarafından bakış. Sağda: mekiğin kapalı yüzü.',
+    steps: [
+      ['Gücü kapat, volanla iğneyi en üste al.'],
+      ['<b>Uzatma tablasını</b> sola çekerek çıkar, <b>çağanoz kapağını</b> aç.'],
+      ['Masura mekiğini <b>mandalından</b> tutup çek. Mandalı bırakmadıkça masura düşmez.'],
+      ['Masurayı mekiğe koy: ipliği çektiğinde masura <b>saat yönünde</b> dönmeli.', 'Ters takılan masura alt gerginliği bozar.'],
+      ['İpliği mekiğin <b>yarığına</b> çek, sonra <b>gerginlik yayının altından</b> geçirip yaklaşık 10 cm uç bırak.'],
+      ['Mekiği mandalından tutarak yuvaya it; <b>boynuzu</b> yuvadaki girintiye otursun, "tık" sesi gelsin.'],
+      ['Kapağı kapat, uzatma tablasını geri tak.'],
+    ],
+  },
+  { id: 'ustiplik', m: 'm2', t: 'Üst ipliği geçirme', lead: 'Dikiş sorunlarının çoğu yanlış iplik geçirmeden gelir. İki şeyi unutma: ayak yukarıda, iplik kolu en üstte.',
+    fig: 'iplik', cap: 'Kırmızı çizgi ipliğin yolu.',
+    steps: [
+      ['Volanı kendine doğru çevirerek <b>iplik kolunu en üste</b> al.', 'İplik kolu aşağıdaysa ipliği deliğine geçiremezsin.'],
+      ['<b>Baskı ayağını kaldır.</b>', 'Ayak kalkınca gerginlik diskleri açılır; iplik disklerin arasına oturur. Ayak inikken geçirilirse üst gerginlik çalışmaz, altta yumak olur.'],
+      ['İpliği makaradan alıp <b>üstteki iplik kılavuzundan</b> geçir.'],
+      ['<b>Sağ kanaldan aşağı</b> indir, alttaki <b>U dönüşünden</b> dolan, <b>sol kanaldan yukarı</b> çık.'],
+      ['İplik kolunun deliğine <b>sağdan sola</b> geçir, sonra tekrar aşağı indir.'],
+      ['İğne milinin üstündeki <b>kılavuza</b> tak, iğne deliğinden <b>önden arkaya</b> geçir. İstersen iğne iplik geçiricisini kullan.'],
+    ],
+    bad: ['Alt tarafta iplik yumağı oluşuyorsa: neredeyse her zaman üst iplik ayak inikken geçirilmiştir. Baştan geçir.'],
+  },
+  { id: 'altiplik', m: 'm2', t: 'Alt ipliği yukarı alma', lead: 'Dikişe başlamadan önce alt ipliği iğne plakasının üstüne çıkarırsın.',
+    steps: [
+      ['Baskı ayağını kaldır. Üst ipliğin ucunu sol elinle hafifçe tut.'],
+      ['Volanı yavaşça <b>kendine doğru bir tam tur</b> çevir: iğne inip kalksın.'],
+      ['Üst ipliği hafifçe çek: alt iplik <b>ilmek</b> olarak plakadan çıkar.'],
+      ['İlmeği aç, iki ipliği 10 cm kadar <b>ayağın altından arkaya</b> al.', 'Uçlar önde kalırsa ilk dikişte kumaşın altına çekilip düğüm yapar.'],
+    ],
+  },
+  { id: 'kagit', m: 'm3', t: 'Kâğıtta ipliksiz alıştırma', lead: 'Makineyi kontrol etmeyi kumaş harcamadan öğren. İplik takmadan, düz bir A4 kâğıda iğneyle delik açarak dikeceksin.',
+    steps: [
+      ['Kâğıda cetvelle 2 cm arayla 6 düz çizgi, 2 köşeli çizgi (kare) ve 2 dalgalı çizgi çiz.'],
+      ['Makineden <b>iplikleri çıkar</b>. Desen B/A, dikiş boyu 3.'],
+      ['Çizginin başında iğneyi volanla kâğıda batır, ayağı indir. Pedala <b>çok az</b> bas: yavaş ve eşit hız.'],
+      ['Kâğıdı <b>itme, çekme</b>. Makine kendisi taşır; elin yalnızca yön verir. Gözün iğneye değil, ayağın önündeki çizgiye baksın.'],
+      ['Köşede: iğne kâğıtta dururken ayağı kaldır, kâğıdı çevir, ayağı indir, devam et.'],
+      ['Delik sırası çizgiden 2 mm’den fazla sapmayana kadar tekrarla. Genelde 3–4 sayfa yeter.'],
+    ],
+    tips: ['Kâğıt iğneyi körleştirir. Alıştırmadan sonra iğneyi değiştir ya da bu iş için eski bir iğne kullan.'],
+  },
+  { id: 'duz', m: 'm3', t: 'Kumaşta düz dikiş', lead: 'İki kumaş parçasını 1,5 cm dikiş payıyla birleştireceksin. Bütün giysiler bu dikişle yapılır.',
+    fig: 'plaka', cap: 'Kumaşın kenarını plakadaki 15 mm çizgisinde tut; dikiş payı 1,5 cm olur.',
+    steps: [
+      ['20×30 cm iki parça kes. <b>Yüz yüze</b> koy (kumaşın güzel yüzleri içte), kenarları toplu iğneyle tuttur: iğneler dikişe dik.'],
+      ['Desen <b>B/A</b>, dikiş boyu <b>2,5</b>, gerginlik <b>4</b>.'],
+      ['İğneyi kenardan 1 cm içeride kumaşa batır, ayağı indir.'],
+      ['3–4 dikiş ileri, sonra <b>geri dikiş kolunu</b> basılı tutup 3–4 dikiş geri, bırak ve ileri devam et.', 'Başta ve sonda yapılan geri dikiş dikişin sökülmesini önler.'],
+      ['Kumaşın kenarını <b>15 mm çizgisinde</b> tutarak dik. Toplu iğneye yaklaşınca dur, iğneyi çıkar.'],
+      ['Sonda yine 3–4 dikiş geri dik. Volanla iğneyi en üste al, ayağı kaldır, kumaşı arkaya çek, ipliği kes.'],
+      ['Dikişi önce olduğu gibi, sonra payları açıp <b>ütüle</b>.'],
+    ],
+    bad: ['Toplu iğnenin üstünden dikmek: iğne kırılır.', 'İğne yukarıda değilken kumaşı çekmek: üst iplik kolundan çıkar ya da iğne eğilir.'],
+  },
+  { id: 'kose', m: 'm3', t: 'Köşe dönme ve eğri dikiş', lead: 'Etek belinde, kalça hattında ve cep köşelerinde bunu yapacaksın.',
+    fig: 'kose',
+    steps: [
+      ['Kumaşa tebeşirle köşeli bir hat çiz. Köşeden 1,5 cm önce yavaşla.'],
+      ['Tam köşede <b>iğne kumaştayken</b> dur (gerekirse volanla).'],
+      ['Ayağı kaldır, kumaşı iğne etrafında çevir, ayağı indir, devam et.'],
+      ['Eğri hatta yavaş dik, birkaç dikişte bir dur ve kumaşı hatta göre yeniden yönlendir.'],
+    ],
+  },
+  { id: 'gerginlik', m: 'm3', t: 'Gerginlik ve dikiş boyu', lead: 'Deneme parçasına bakarak ayarı okumayı öğren. Her yeni kumaşta önce artık bir parçada dene.',
+    fig: 'gerginlik',
+    steps: [
+      ['İki kat artık kumaşa 15 cm dik. Hem üstüne hem altına bak.'],
+      ['Alt iplik üstte noktalar halinde görünüyorsa <b>üst gerginliği azalt</b> (küçük sayı).'],
+      ['Üst iplik altta ilmek yapıyorsa <b>üst gerginliği artır</b> (büyük sayı). Önce ipliğin ayak kalkıkken geçirildiğinden emin ol.'],
+      ['Dikiş boyu: normal 2,5. İnce kumaşta 2, kalın kumaşta 3. Teyel ve büzgü için 4.'],
+    ],
+    tips: ['Gerginliği yarım sayı yarım sayı değiştir ve her seferinde yeniden dene.', 'Alt gerginlik (masura mekiğindeki vida) fabrikada ayarlıdır. Ona dokunma.'],
+  },
+  { id: 'kenar', m: 'm3', t: 'Kenar temizleme ve ütü', lead: 'Dokuma kumaşın kesik kenarı yıkandıkça sökülür. Overlok makinen yoksa zikzak yeter.',
+    fig: 'zikzak',
+    steps: [
+      ['Desen <b>C</b> (zikzak), en <b>4–5</b>, boy <b>1,5–2</b>.'],
+      ['Dikiş payının kesik kenarını, zikzağın sağ ucu kenarın hemen dışına düşecek şekilde dik.'],
+      ['Payları ayrı ayrı (açık dikiş) ya da birlikte (kapalı dikiş) temizleyebilirsin. Düz etekte açık dikiş daha düzgün durur.'],
+      ['<b>Ütü</b>: önce dikişi olduğu gibi bastır, sonra payları açıp ütüle. Ütüyü sürtme, bastır-kaldır.'],
+    ],
+  },
+  { id: 'olcu', m: 'm4', t: 'Ölçü alma', lead: 'Kalıp, ölçü kadar iyidir. Ölçüleri iç çamaşırı ya da ince bir tayt üstünden, bir yardımcıyla al.',
+    fig: 'olcu', special: 'olcu',
+    steps: [
+      ['Beline bir kurdele bağla: kurdele kendiliğinden en ince yere oturur. <b>Bel çevresi</b> o kurdelenin üstünden ölçülür. Mezura sıkmasın, bir parmak girsin.'],
+      ['<b>Basen çevresi</b>: kalçanın en geniş yerinden, mezura yere paralel. Aynada yandan kontrol et.'],
+      ['<b>Basen yüksekliği</b>: yandan, bel kurdelesinden basen hattına. Çoğu kişide 18–22 cm.'],
+      ['<b>Etek boyu</b>: yandan, belden istediğin boya (diz ortası için genelde 55–62 cm).'],
+    ],
+  },
+  { id: 'lastikli', m: 'm5', t: 'Hesap ve kesim', lead: 'Kalıp çizmeden, iki dikdörtgenle yapılan bir etek. Makineye alışmak için ideal ilk giysi.', special: 'lastik' },
+  { id: 'lastikdik', m: 'm5', t: 'Dikiş sırası', lead: 'Her adımdan sonra ütüle. Yaptıklarını işaretle.', fig: 'lastikSira', check: true,
+    steps: [
+      ['İki paneli <b>yüz yüze</b> koy, iki yan dikişi 1,5 cm payla dik (başta ve sonda geri dikiş).'],
+      ['Dikiş paylarını zikzakla temizle, açıp ütüle.'],
+      ['Bel kenarını tersine <b>1 cm</b> kıvırıp ütüle, sonra <b>lastik eni + 1 cm</b> kadar bir daha kıvırıp ütüle.'],
+      ['Kanalın alt kenarından dik; arka ortada <b>4 cm boşluk</b> bırak.'],
+      ['Lastiğin ucuna çengelli iğne takıp kanaldan geçir. Diğer ucu kaçmasın diye toplu iğneyle tuttur.'],
+      ['Lastiğin uçlarını 2 cm üst üste getir, zikzakla birkaç kez dik. Boşluğu düz dikişle kapat.'],
+      ['Büzgüyü eşit dağıt. Yan dikişlerin üstünden kanalı dikey birkaç dikişle sabitle: lastik dönmez.'],
+      ['Etek ucunu 1 cm, sonra <b>3 cm</b> kıvır, ütüle, kıvrımın kenarından dik.'],
+      ['Son ütü. Prova et.'],
+    ] },
+  { id: 'kalip', m: 'm6', t: 'Temel etek kalıbı çizimi', lead: 'Kendi ölçülerinle, kâğıda adım adım çiz. Bu kalıp, ileride bütün etek modellerinin temeli olur.', special: 'kalip' },
+  { id: 'kesim', m: 'm6', t: 'Kalıbı yerleştir ve kes', lead: 'Kesim hatası sonradan düzelmez. Kesmeden önce iki kez kontrol et.', check: true,
+    steps: [
+      ['Kumaşı yıkanmış ve ütülenmiş olarak, <b>yüz yüze</b> ikiye katla; kenarlar (kumaş kenarı / selvage) üst üste gelsin.'],
+      ['<b>Ön</b> kalıbın ön orta kenarını tam <b>kumaş katına</b> koy.', 'Böylece ön tek parça çıkar.'],
+      ['<b>Arka</b> kalıbı yerleştir: düz boy oku <b>kumaş kenarına paralel</b> olsun. Okun iki ucunu kenara cetvelle ölç; iki ölçü aynı olmalı.'],
+      ['Kalıpları toplu iğneyle tuttur. Dikiş payları kalıba eklenmediyse tebeşirle kalıbın etrafına payları çiz.'],
+      ['Pens uçlarını ve fermuar sonunu tebeşirle ya da küçük çentikle işaretle.'],
+      ['Uzun, düzgün makas hareketleriyle kes; kumaşı masadan kaldırma.'],
+      ['Bel bandı kes: boy <b>bel + 5 cm</b>, en <b>8 cm</b> (bitmiş eni 3 cm).'],
+    ] },
+  { id: 'etekdik', m: 'm6', t: 'Düz etek dikiş sırası', lead: 'Sıra önemlidir: bir adımı atlarsan sonrakini yapamazsın.', fig: 'pens', check: true,
+    steps: [
+      ['<b>Pensleri</b> dik ve ütüle (ortaya doğru yatır).'],
+      ['Bütün kesik kenarları (bel hariç) zikzakla temizle.'],
+      ['<b>Arka ortayı</b> dik: fermuar sonu işaretinden etek ucuna kadar; fermuar kısmını 4 boyunda teyelle.'],
+      ['Teyeli açılmış payların üstüne fermuarı yerleştir, <b>fermuar ayağı</b> ile iki yanından dik. Teyeli sök.'],
+      ['<b>Yan dikişleri</b> dik. Ters çevirip prova et; gerekirse yanlardan al ya da ver.'],
+      ['<b>Bel bandını</b> uzunlamasına ikiye katlayıp ütüle. Bir kenarını beledik yüz yüze dik, katlayıp içten kapat.'],
+      ['Bel bandının ucuna <b>kopça</b> ya da düğme ve ilik.'],
+      ['<b>Etek ucu</b>: 1 cm, sonra 3 cm kıvır, ütüle; makineyle ya da elle gizli dikişle dik.'],
+      ['Son ütü.'],
+    ],
+    tips: ['Janome 1522 ile gelen aksesuarlar arasında fermuar ayağı ve tek adımlı ilik ayağı var; düğme iliği için desen düğmesindeki ilik konumunu kullan.'] },
+];
+const ORDER = L.map((x) => x.id);
+
+// ---------- durum ----------
+let done = store.get('done', {});
+const isDone = (id) => !!done[id];
+const setDone = (id, v) => { done[id] = v; store.set('done', done); };
+let checks = store.get('checks', {});
+
+// ---------- çizim: gezinme ----------
+const renderNav = (cur) => {
+  const n = ORDER.filter(isDone).length;
+  let h = `<p class="brand">Janome ile Terzilik<small>KURS · ${L.length} DERS</small></p>
+    <div class="prog">${n} / ${L.length} ders tamam<div class="bar"><i style="width:${(n / L.length) * 100}%"></i></div></div>`;
+  MODS.forEach((m, mi) => {
+    h += `<div class="mod"><h3>${mi + 1}. ${esc(m.t)}</h3>`;
+    L.filter((x) => x.m === m.id).forEach((x) => {
+      h += `<a href="#${x.id}" class="${x.id === cur ? 'on' : ''} ${isDone(x.id) ? 'done' : ''}"><span class="ck">${isDone(x.id) ? '✓' : '○'}</span><span>${esc(x.t)}</span></a>`;
+    });
+    h += '</div>';
+  });
+  $('#nav').innerHTML = h;
+};
+
+const renderTable = (rows, head) => {
+  const hr = head ? rows[0] : null; const body = head ? rows.slice(1) : rows;
+  return `<div class="tw"><table>${hr ? `<thead><tr>${hr.map((c) => `<th>${c}</th>`).join('')}</tr></thead>` : ''}<tbody>${body.map((r) => `<tr>${r.map((c, i) => `<td class="${i === 0 && !head ? 'n' : head && i === 1 ? 'n' : ''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+};
+
+const olcuForm = () => {
+  const M = getM();
+  return `<div class="box need"><h4>Ölçülerim</h4>
+    ${isSample() ? '<span class="sample">Şu an örnek ölçüler görünüyor. Kendi ölçülerini yazıp Kaydet’e bas.</span>' : '<span class="sample" style="color:var(--ok);background:var(--ok-bg)">Kendi ölçülerin kayıtlı. Hesaplar bunlara göre.</span>'}
+    <form class="form" id="olcuForm">
+      <label for="o-bel">Bel çevresi <span>cm</span><input id="o-bel" inputmode="decimal" value="${M.bel}"></label>
+      <label for="o-basen">Basen çevresi <span>cm</span><input id="o-basen" inputmode="decimal" value="${M.basen}"></label>
+      <label for="o-basenY">Basen yüksekliği <span>cm</span><input id="o-basenY" inputmode="decimal" value="${M.basenY}"></label>
+      <label for="o-boy">Etek boyu <span>cm</span><input id="o-boy" inputmode="decimal" value="${M.boy}"></label>
+      <label for="o-kumasEn">Kumaş eni <span>cm (genelde 140 ya da 150)</span><input id="o-kumasEn" inputmode="decimal" value="${M.kumasEn}"></label>
+    </form>
+    <div><button class="btn pri" id="olcuKaydet" type="button">Kaydet</button> <span id="olcuMsg" class="n" role="status"></span></div></div>`;
+};
+const bindOlcu = () => {
+  const b = $('#olcuKaydet'); if (!b) return;
+  b.onclick = () => {
+    const o = {}; let bad = '';
+    [['bel', 40, 160], ['basen', 60, 180], ['basenY', 12, 30], ['boy', 30, 110], ['kumasEn', 90, 160]].forEach(([k, lo, hi]) => {
+      const v = parseFloat(String($('#o-' + k).value).replace(',', '.'));
+      if (!(v >= lo && v <= hi)) bad = bad || `${k === 'basenY' ? 'Basen yüksekliği' : k === 'kumasEn' ? 'Kumaş eni' : k[0].toUpperCase() + k.slice(1)} ${lo}–${hi} cm arasında olmalı.`; else o[k] = v;
+    });
+    if (bad) { $('#olcuMsg').textContent = bad; return; }
+    if (o.basen < o.bel) { $('#olcuMsg').textContent = 'Basen, belden küçük olamaz. Ölçüleri kontrol et.'; return; }
+    store.set('olcu', o); store.set('olcuKayit', true); render();
+    const m = $('#olcuMsg'); if (m) m.textContent = 'Kaydedildi.';
+  };
+};
+
+const lastikBlock = () => {
+  const M = getM(); const bolluk = store.get('bolluk', 1.4); const c = lastikCalc(M, bolluk);
+  return `${olcuForm()}
+    <div class="box need"><h4>Bolluk</h4>
+      <div class="form"><label for="bolluk">Etek ne kadar büzgülü olsun?<select id="bolluk">
+        ${[[1.25, 'Az büzgülü (basen × 1,25)'], [1.4, 'Orta (basen × 1,4)'], [1.6, 'Bol (basen × 1,6)']].map(([v, l]) => `<option value="${v}" ${v === bolluk ? 'selected' : ''}>${l}</option>`).join('')}
+      </select></label></div></div>
+    <h2>Kesilecekler</h2>
+    <div class="res">
+      <div><b>2 panel</b><span>ön ve arka, aynı</span></div>
+      <div><b>${cm(c.panelEn)}</b><span>her panelin eni (1,5 cm yan payları dahil)</span></div>
+      <div><b>${cm(c.panelBoy)}</b><span>her panelin boyu (bel kanalı ve 4 cm etek ucu payı dahil)</span></div>
+      <div><b>${cm(c.lastik)}</b><span>${c.lastikEn} cm enli lastik (2 cm bindirme dahil)</span></div>
+      <div><b>${cm(Math.ceil(c.kumas / 10) * 10, 0)}</b><span>alınacak kumaş, ${M.kumasEn} cm eninde</span></div>
+    </div>
+    <ol class="steps">
+      <li><div class="st">Kumaşı yıka, kurut, ütüle.</div></li>
+      <li><div class="st">${c.yanYana ? 'Kumaşı tek kat aç. İki paneli <b>yan yana</b> çiz: panel boyu kumaş kenarına paralel.' : 'İki panel yan yana sığmıyor. Panelleri <b>alt alta</b> çiz: panel boyu kumaş kenarına paralel.'}<span class="why">Panelin boyu her zaman kumaşın düz boyunda olur; yoksa etek yamuk düşer.</span></div></li>
+      <li><div class="st">Köşeleri gönye ya da kitap köşesiyle kontrol et: dik açı olmalı. Tebeşirle çiz, kes.</div></li>
+      <li><div class="st">Lastiği belinin etrafına sar ve dene: rahat ama sıkı olmalı. Gerekirse kısalt.</div></li>
+    </ol>
+    <div class="tips"><h4>Hesap nasıl yapıldı</h4><ul>
+      <li>Toplam en = basen × ${String(bolluk).replace('.', ',')} = ${cm(c.toplam)}. Etek kalçadan geçebilsin diye en az basen + 10 cm olmalı.</li>
+      <li>Bel kanalı = lastik eni ${c.lastikEn} + 0,5 boşluk + 1 cm iç kıvırma = ${cm(c.kanal)}.</li>
+      <li>Lastik = bel × 0,92 + 2 cm bindirme. Lastik biraz gerili durunca etek belde kalır.</li></ul></div>`;
+};
+const bindLastik = () => { const s = $('#bolluk'); if (s) s.onchange = () => { store.set('bolluk', parseFloat(s.value)); render(); }; };
+
+let dStep = 0;
+const kalipBlock = () => {
+  const M = getM(); const c = etekCalc(M); dStep = Math.min(dStep, DRAFT_STEPS.length - 1);
+  return `${olcuForm()}
+    <div class="box need"><h4>Gerekenler</h4><ul class="plain"><li>${cm(c.W + 15, 0)} × ${cm(c.L + 15, 0)} boyunda kalıp kâğıdı (gerekirse bantla ekle)</li><li>50 cm cetvel, kurşun kalem, silgi, gönye ya da kitap köşesi</li></ul></div>
+    <div class="draft">
+      <div class="dctl"><button class="btn" id="dPrev" type="button" ${dStep === 0 ? 'disabled' : ''}>← Önceki</button><button class="btn pri" id="dNext" type="button" ${dStep === DRAFT_STEPS.length - 1 ? 'disabled' : ''}>Sonraki adım →</button><span class="n">Adım ${dStep + 1} / ${DRAFT_STEPS.length}</span></div>
+      <p class="dstep">${DRAFT_STEPS[dStep](c)}</p>
+      ${draftSVG(c, dStep)}
+    </div>
+    <div class="res">
+      <div><b>${cm(c.ceyrek)}</b><span>çeyrek genişlik (basen ÷ 4 + 0,5)</span></div>
+      <div><b>${cm(c.yan)}</b><span>yandan alınan (her parça)</span></div>
+      <div><b>${cm(c.pens)}</b><span>pens genişliği (her parça)${c.ikiPens ? ', iki pense bölünür' : ''}</span></div>
+      <div><b>${cm(c.L)}</b><span>etek boyu</span></div>
+    </div>
+    <div class="tips"><h4>Neden böyle</h4><ul>
+      <li>Basen ölçüsüne 2 cm <b>bolluk</b> eklenir; yoksa etek oturunca gerilir.</li>
+      <li>Bel ile basen arasındaki fark, kalça eğrisine (yan) ve penslere paylaştırılır. Böylece kumaş vücudun kıvrımına oturur.</li>
+      <li>Yan bel noktası 1 cm yükseltilir, arka orta 1 cm indirilir: vücutta bel çizgisi yanda yüksek, arkada alçaktır.</li></ul></div>
+    <div class="tips bad"><h4>Önce prova</h4><ul><li>İlk seferde etekliği ucuz bir pamukludan (ya da eski bir çarşaftan) kes, teyelle ve prova et. Kalıptaki düzeltmeleri kâğıda geçir, sonra asıl kumaşı kes.</li></ul></div>`;
+};
+const bindKalip = () => {
+  const p = $('#dPrev'), n = $('#dNext');
+  if (p) p.onclick = () => { dStep = Math.max(0, dStep - 1); render(); };
+  if (n) n.onclick = () => { dStep = Math.min(DRAFT_STEPS.length - 1, dStep + 1); render(); };
+};
+
+// ---------- ders ----------
+const renderLesson = (id) => {
+  const x = L.find((l) => l.id === id) || L[0]; const i = ORDER.indexOf(x.id);
+  const mod = MODS.findIndex((m) => m.id === x.m);
+  const prev = L[i - 1], next = L[i + 1];
+  let h = `<div class="mobnav"><label for="jump" class="eyebrow">Ders seç</label><select id="jump">${L.map((l, k) => `<option value="${l.id}" ${l.id === x.id ? 'selected' : ''}>${isDone(l.id) ? '✓ ' : ''}${k + 1}. ${esc(l.t)}</option>`).join('')}</select></div>`;
+  h += `<div><div class="eyebrow">Modül ${mod + 1} · ${esc(MODS[mod].t)} · Ders ${i + 1}/${L.length}</div><h1>${esc(x.t)}</h1></div>`;
+  if (x.lead) h += `<p class="lead">${x.lead}</p>`;
+  if (x.fig && x.special !== 'olcu') h += `<figure>${FIG[x.fig]()}${x.cap ? `<figcaption>${x.cap}</figcaption>` : ''}</figure>`;
+  if (x.special === 'olcu') h += `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;align-items:start"><figure>${FIG.olcu()}</figure><div>${olcuForm()}</div></div>`;
+  if (x.special === 'lastik') h += lastikBlock();
+  if (x.special === 'kalip') h += kalipBlock();
+  if (x.table) h += renderTable(x.table, x.tableHead);
+  if (x.steps) {
+    const ck = checks[x.id] || [];
+    h += `${x.check ? '<p class="n" style="font-size:15px;color:var(--ink-soft)">Bitirdiğin adıma dokun, işaretlensin.</p>' : ''}<ol class="steps">${x.steps.map((s, k) => `<li class="${x.check ? 'chk' : ''} ${ck[k] ? 'ok' : ''}" data-k="${k}" ${x.check ? 'tabindex="0" role="checkbox" aria-checked="' + (!!ck[k]) + '"' : ''}><div class="st">${s[0]}${s[1] ? `<span class="why">${s[1]}</span>` : ''}${s[2] ? `<figure>${FIG[s[2]]()}</figure>` : ''}</div></li>`).join('')}</ol>`;
+  }
+  if (x.tips) h += `<div class="tips"><h4>Usta notu</h4><ul>${x.tips.map((t) => `<li>${t}</li>`).join('')}</ul></div>`;
+  if (x.bad) h += `<div class="tips bad"><h4>Sık yapılan hatalar</h4><ul>${x.bad.map((t) => `<li>${t}</li>`).join('')}</ul></div>`;
+  h += `<div class="foot">${prev ? `<a class="btn" href="#${prev.id}">← ${esc(prev.t)}</a>` : '<span></span>'}
+    <button class="btn ${isDone(x.id) ? 'done' : ''}" id="doneBtn" type="button">${isDone(x.id) ? '✓ Tamamlandı' : 'Bu dersi bitirdim'}</button>
+    ${next ? `<a class="btn pri" href="#${next.id}">${esc(next.t)} →</a>` : '<span></span>'}</div>`;
+  $('#lesson').innerHTML = h;
+  $('#doneBtn').onclick = () => { setDone(x.id, !isDone(x.id)); render(); };
+  const j = $('#jump'); if (j) j.onchange = () => { location.hash = j.value; };
+  document.querySelectorAll('li.chk').forEach((li) => {
+    const tog = () => { const k = +li.dataset.k; const a = checks[x.id] || []; a[k] = !a[k]; checks[x.id] = a; store.set('checks', checks); li.classList.toggle('ok', !!a[k]); li.setAttribute('aria-checked', String(!!a[k])); };
+    li.onclick = tog; li.onkeydown = (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); tog(); } };
+  });
+  bindOlcu(); bindLastik(); bindKalip();
+};
+
+let curId = null;
+const render = () => {
+  const id = (location.hash || '').slice(1); const cur = ORDER.includes(id) ? id : (store.get('last', null) && ORDER.includes(store.get('last')) ? store.get('last') : ORDER[0]);
+  if (cur !== curId) { dStep = 0; }
+  const changed = cur !== curId; curId = cur; store.set('last', cur);
+  renderNav(cur); renderLesson(cur);
+  if (changed) window.scrollTo(0, 0);
+};
+window.addEventListener('hashchange', render);
+render();
+</script>
