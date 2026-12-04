@@ -4,7 +4,7 @@ import { uid, startOfDay, DAY, ageAt, parseDay } from './util.js';
 const KEY = 'pitir_v1';
 const blank = () => ({
   v: 1, babies: [], activeId: null, records: [],
-  vaccines: {}, visits: [], supps: [], allergies: [], teeth: {}, milestones: {}, products: [], foodNotes: {}, timers: {},
+  vaccines: {}, visits: [], supps: [], allergies: [], teeth: {}, milestones: {}, products: [], reminders: [], foodNotes: {}, timers: {},
   chat: [], settings: { theme: 'auto', apiKey: '', model: 'claude-opus-5-5', apiBase: '', parent: '' },
 });
 

@@ -28,6 +28,7 @@ function defaults(type) {
   if (type === 'sleep') return { ts: now - HOUR, end: now };
   if (type === 'med') { const l = last('med'); return { ts: now, name: l?.name, dose: l?.dose, gap: l?.gap }; }
   if (type === 'breast') return { ts: now - 15 * MIN };
+  if (type === 'solid') { const h = new Date().getHours() + new Date().getMinutes() / 60; return { ts: now, meal: h < 10.5 ? 'breakfast' : h < 15.5 ? 'lunch' : h < 21 ? 'dinner' : 'snack' }; }
   return { ts: now };
 }
 
@@ -56,6 +57,7 @@ export function openRecord(type, id, preset = {}) {
       if (type === 'sleep') { if (!v.end) { toast('Uyanma zamanını girin'); return false; } if (v.end <= v.ts) { toast('Uyanma, uyumadan sonra olmalı'); return false; } if (v.end > Date.now() + 5 * MIN) { toast('Uyanma zamanı gelecekte olamaz'); return false; } }
       if (type === 'solid') v.foods = (v.foods || []).map((f) => foodInfo(f)?.n || cap(f.trim()));
       if (type === 'breast' && !v.left && !v.right) { v.left = null; v.right = null; }
+      if (rec?.est) v.est = false;
       rec ? updateRec(id, v) : addRec(type, v);
       afterSave(type, v);
     },

@@ -22,8 +22,12 @@ function nightLike(start, end) {
 }
 const PRIOR_DUR = { 0: [], 1: [120], 2: [85, 85], 3: [80, 80, 35], 4: [70, 60, 45, 30] };
 
+// Kullanıcının girdiği rutin ("07:00") -> dakika
+export const hmToMin = (x) => { const m = /^(\d{1,2}):(\d{2})/.exec(x || ''); return m ? +m[1] * 60 + +m[2] : null; };
+export const routine = () => per('routine');
+
 function learn() {
-  const mo = correctedMonths(), norm = sleepNorm(mo);
+  const mo = correctedMonths(), norm = sleepNorm(mo), R = routine();
   const N = Math.round((norm.naps[0] + norm.naps[1]) / 2), [lo, hi] = norm.wake;
   const sleeps = recs('sleep').filter((r) => r.end && r.end <= Date.now() + MIN && r.ts > Date.now() - 16 * DAY).sort((a, b) => a.ts - b.ts);
   const days = {}, day = (k) => (days[k] = days[k] || { key: k, naps: [], wake: null, bed: null, nightMs: 0 });
@@ -58,7 +62,8 @@ function learn() {
     wwAt: (i) => blend(ww[i], lo + (hi - lo) * Math.min(1, i / Math.max(1, typicalN))), wwN: (i) => ww[i]?.length || 0,
     durAt: (i) => blend(dur[i], (PRIOR_DUR[Math.min(4, Math.max(typicalN, 1))] || [])[i] ?? 45),
     wwBed: blend(wwBed, hi), wwBedN: wwBed.length,
-    bedClock: blend(bedClock, (b1 + b2) / 2, 3), wakeClock: blend(wakeClock, 7 * 60, 3), nightMin: blend(nightMs, ((norm.night[0] + norm.night[1]) / 2) * 60, 3),
+    // Kullanıcının rutini güçlü bir başlangıç varsayımıdır; kayıtlar biriktikçe gerçeğe kayar
+    bedClock: blend(bedClock, hmToMin(R.bed) ?? (b1 + b2) / 2, R.bed ? 5 : 3), wakeClock: blend(wakeClock, hmToMin(R.wake) ?? 7 * 60, R.wake ? 5 : 3), nightMin: blend(nightMs, ((norm.night[0] + norm.night[1]) / 2) * 60, 3),
     anyGap: blend(anyGap.slice(0, 12), (lo + hi) / 2), anyGapN: anyGap.length, anyDur: blend(anyDur.slice(0, 12), mo < 3 ? 80 : 60),
     samples: { days: list.filter((d) => d.wake || d.naps.length).length, bed: bedClock.length, wake: wakeClock.length, naps: napCount.length },
   };
@@ -68,8 +73,17 @@ export function predictSleep() {
   const now = Date.now(), M = learn(), live = per('timers').sleep;
   const done = recs('sleep').find((r) => r.end && r.end <= now + MIN);
   const since = done ? done.end : null;
-  const out = { norm: M.norm, model: M, plan: [], next: null, asleep: !!live, since: live ? live.start : since, basis: [] };
-  if (!live && (!since || now - since > 16 * HOUR)) { out.empty = true; return out; }
+  const out = { norm: M.norm, model: M, plan: [], next: null, asleep: !!live, since: live ? live.start : since, basis: [], assumed: [] };
+  const h0 = hourOf(now), wakeTs = startOfDay() + M.wakeClock * MIN;
+  // Gece kaydı girilmediyse: bebek her zamanki saatinde uyanmış say (kayıt yoksa günü boş bırakma)
+  const knows = recs('sleep').length >= 2 || routine().wake;
+  if (!live && knows && h0 >= 4.5 && h0 < 22 && (!since || since < startOfDay() + 4.5 * HOUR)) {
+    const at = Math.min(now, wakeTs);
+    out.since = at; out.assumedWake = at;
+  }
+  if (!live && (!out.since || now - out.since > 16 * HOUR)) { out.empty = true; return out; }
+  // Sayaç açık unutulduysa: olağan süreyi çok aştı mı?
+  if (live) out.forgot = false;
 
   const today = M.days[dayKey()] || { naps: [], wake: null };
   const todayStart = startOfDay();
@@ -82,7 +96,7 @@ export function predictSleep() {
   // --- Yenidoğan / çok uykulu dönem: sabit uyanıklık aralığı ---
   if (M.newborn) {
     if (live) { const end = Math.max(live.start + M.anyDur * MIN, now); out.next = { kind: 'wake', at: end, conf: confOf(M.anyGapN) }; out.plan.push({ kind: nightLike(live.start) ? 'night' : 'nap', start: live.start, end, live: true }); return out; }
-    const w = M.anyGap, at = since + w * MIN, tol = Math.max(8, w * 0.12) * MIN;
+    const w = M.anyGap, at = out.since + w * MIN, tol = Math.max(8, w * 0.12) * MIN;
     out.next = { kind: 'nap', at, from: at - tol, to: at + tol, dur: M.anyDur, conf: confOf(M.anyGapN), ww: w };
     out.plan.push({ kind: 'nap', start: at, end: at + M.anyDur * MIN });
     out.state = stateOf(out.next, now);
@@ -92,19 +106,22 @@ export function predictSleep() {
   let targetBed = todayStart + M.bedClock * MIN;
   const h = hourOf(now);
   // --- Uyuyor ---
-  let t = since, first = true;
+  let t = out.since, first = true;
   if (live) {
     if (nightLike(live.start)) {
       let wake = startOfDay(live.start) + M.wakeClock * MIN;
       if (wake < live.start + 5 * HOUR) wake += DAY;
       const byDur = live.start + M.nightMin * MIN;
-      wake = Math.max(now, (wake + byDur) / 2);
+      const typical = (wake + byDur) / 2;
+      wake = Math.max(now, typical);
       out.next = { kind: 'wake', at: wake, conf: confOf(M.samples.wake), night: true };
+      if (now > typical + 2.5 * HOUR) out.forgot = { at: typical };
       out.plan = [{ kind: 'night', start: live.start, end: wake, live: true }];
       return out;
     }
     const end = Math.max(live.start + M.durAt(k) * MIN, now);
     out.next = { kind: 'wake', at: end, conf: confOf(M.wwN(k)), over: now > live.start + M.durAt(k) * MIN + 10 * MIN };
+    if (now - live.start > Math.max(3 * HOUR, M.durAt(k) * 2.2 * MIN)) out.forgot = { at: live.start + M.durAt(k) * MIN };
     out.plan.push({ kind: 'nap', idx: k, start: live.start, end, live: true });
     t = end; k++; first = false;
   } else if (h >= 22 || h < 4.5) {
@@ -116,11 +133,24 @@ export function predictSleep() {
   }
   if (h < 4.5) targetBed -= DAY;
 
+  // --- Kaydedilmemiş gündüz uykuları: uyanıklık olağanın çok üstündeyse uyku girilmemiştir ---
+  const skips = per('flags').noNap || {};
+  if (!live && !skips[out.since]) {
+    while (k < M.typicalN && (now - t) / MIN > M.hi * 1.6) {
+      const st = t + M.wwAt(k) * MIN, en = st + M.durAt(k) * MIN;
+      if (en > now - 15 * MIN || en + M.wwBed * 0.5 * MIN > targetBed) break;
+      const a = { kind: 'nap', idx: k, start: st, end: en, assumed: true, from: out.since };
+      out.plan.push(a); out.assumed.push(a);
+      t = en; k++;
+    }
+    if (out.assumed.length) { out.since = t; out.basis.push('Kaydedilmeyen uyku rutine göre varsayıldı; onaylarsanız tahmin keskinleşir'); }
+  }
+
   // --- İlk uyanıklık aralığı için yorgunluk düzeltmesi ---
   let adj = 1, skipped = false;
   if (!live) {
     const ln = napsDone[napsDone.length - 1];
-    if (ln) {
+    if (out.assumed.length) { /* varsayımda yorgunluk düzeltmesi yapma */ } else if (ln) {
       const d = (ln.end - ln.ts) / MIN, exp = M.durAt(napsDone.length - 1);
       if (d < exp * 0.6) { adj = 0.85; out.basis.push('Son uykusu kısa sürdü; yorgunluk birikmeden biraz erken yatırın'); }
       else if (d > exp * 1.4) { adj = 1.08; out.basis.push('Son uykusu uzun sürdü; biraz daha uzun dayanabilir'); }

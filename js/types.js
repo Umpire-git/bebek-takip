@@ -34,8 +34,8 @@ export const TYPES = {
   },
   solid: {
     l: 'Ek Gıda', i: '🥣', c: 'solid', g: 'feed',
-    f: [dt, { k: 'foods', l: 'Besinler', t: 'tags', ph: 'Besin adı yazın…' }, { k: 'amount', l: 'Ne kadar yedi?', t: 'chips', opts: OPT.amount }, { k: 'react', l: 'Tepkisi', t: 'chips', opts: OPT.react }, note],
-    s: (r) => [(r.foods || []).join(', '), r.amount && lbl(OPT.amount, r.amount), r.react && lbl(OPT.react, r.react)].filter(Boolean).join(' · ') || 'Ek gıda',
+    f: [dt, { k: 'meal', l: 'Öğün', t: 'chips', opts: [['breakfast', 'Kahvaltı'], ['lunch', 'Öğle'], ['dinner', 'Akşam'], ['snack', 'Ara öğün']] }, { k: 'foods', l: 'Besinler', t: 'tags', ph: 'Besin adı yazın…' }, { k: 'amount', l: 'Ne kadar yedi?', t: 'chips', opts: OPT.amount }, { k: 'react', l: 'Tepkisi', t: 'chips', opts: OPT.react }, note],
+    s: (r) => [r.meal && { breakfast: 'Kahvaltı', lunch: 'Öğle', dinner: 'Akşam', snack: 'Ara öğün' }[r.meal], (r.foods || []).join(', '), r.amount && lbl(OPT.amount, r.amount), r.react && lbl(OPT.react, r.react)].filter(Boolean).join(' · ') || 'Ek gıda',
   },
   pump: {
     l: 'Süt Sağma', i: '🫙', c: 'feed', g: 'feed',
@@ -99,5 +99,5 @@ export const FEED_TYPES = ['breast', 'bottle', 'solid'];
 export const sleepDur = (r, now = Date.now()) => (r.end || now) - r.ts;
 export const breastMin = (r) => (r.left || 0) + (r.right || 0);
 export const isNight = (ts) => { const h = new Date(ts).getHours(); return h >= 19 || h < 7; };
-export const summary = (r) => { try { return TYPES[r.type]?.s(r) || ''; } catch { return ''; } };
+export const summary = (r) => { try { return (TYPES[r.type]?.s(r) || '') + (r.est ? ' · tahmini' : ''); } catch { return ''; } };
 export { MIN };

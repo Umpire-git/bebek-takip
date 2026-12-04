@@ -37,16 +37,18 @@ export function insights() {
   const tracksDiaper = recs('diaper').length >= 3 && last('diaper') && now - last('diaper').ts < 3 * DAY;
   if (tracksDiaper) {
     const lastWet = recs('diaper').find((r) => r.kind === 'wet' || r.kind === 'both');
-    if (lastWet && now - lastWet.ts > 8 * HOUR && !status().asleep) add(82, 'warn', '🧷', `Son ıslak bez ${fmtDur(now - lastWet.ts)} önce`, '8 saatten uzun süre idrar yapmamak sıvı kaybı işareti olabilir. Bezi kontrol edin ve beslenmeyi artırın.', 'log');
-    if (yest.diapers >= 2 && yest.wet < fn.wet && a.totalDays > 5) add(60, 'warn', '🧷', `Dün ${yest.wet} ıslak bez kaydedildi`, `Bu yaşta günde en az ${fn.wet} ıslak bez yeterli beslenmenin göstergesidir. Tüm bezler kaydedildiyse beslenme sıklığını gözden geçirin.`, 'stats');
+    // Kayıt girilmemiş olabilir: yalnızca bezleri düzenli kaydeden ailelerde ve soru biçiminde uyar
+    const diligent = wk && wk.diapers >= 4;
+    if (diligent && lastWet && now - lastWet.ts > 8 * HOUR && now - lastWet.ts < DAY && !status().asleep && recs().filter((r) => r.ts > lastWet.ts + HOUR && !r.est).length >= 3) add(62, 'warn', '🧷', `Son ıslak bez kaydı ${fmtDur(now - lastWet.ts)} önce`, 'Kaydetmeyi unuttuysanız sorun yok. Gerçekten 8 saattir ıslak bez yoksa sıvı kaybı işareti olabilir; bezi kontrol edin, beslenmeyi artırın.', 'log');
+    if (diligent && yest.diapers >= wk.diapers * 0.7 && yest.wet < fn.wet && a.totalDays > 5) add(60, 'warn', '🧷', `Dün ${yest.wet} ıslak bez kaydedildi`, `Bu yaşta günde en az ${fn.wet} ıslak bez yeterli beslenmenin göstergesidir. Tüm bezler kaydedildiyse beslenme sıklığını gözden geçirin.`, 'stats');
     const lastDirty = recs('diaper').find((r) => r.kind === 'dirty' || r.kind === 'both');
-    if (lastDirty && now - lastDirty.ts > 4 * DAY && (mo < 1.5 || recs('solid').length)) add(55, 'warn', '🍐', `${Math.floor((now - lastDirty.ts) / DAY)} gündür kaka kaydı yok`, mo >= 6 ? 'Su, armut/erik püresi ve zeytinyağı yardımcı olabilir. Karın şişliği, kusma veya ağrı varsa doktora danışın.' : 'Bebek huzursuzsa, karnı gergin ise veya kusuyorsa doktorunuza danışın.', 'hub/recipes');
+    if (diligent && lastDirty && now - lastDirty.ts > 4 * DAY && (mo < 1.5 || recs('solid').length)) add(55, 'warn', '🍐', `${Math.floor((now - lastDirty.ts) / DAY)} gündür kaka kaydı yok`, mo >= 6 ? 'Su, armut/erik püresi ve zeytinyağı yardımcı olabilir. Karın şişliği, kusma veya ağrı varsa doktora danışın.' : 'Bebek huzursuzsa, karnı gergin ise veya kusuyorsa doktorunuza danışın.', 'hub/recipes');
   }
 
   // --- Beslenme ---
   const lf = last(['breast', 'bottle']);
   const maxGap = mo < 1 ? 4 : mo < 3 ? 5 : null;
-  if (lf && maxGap && now - lf.ts > maxGap * HOUR && now - lf.ts < DAY) add(70, 'warn', '🍼', `Son beslenmenin üzerinden ${fmtDur(now - lf.ts)} geçti`, `Bu yaşta beslenme arası ${maxGap} saati geçmemelidir; uyuyorsa nazikçe uyandırıp besleyebilirsiniz.`);
+  if (lf && maxGap && now - lf.ts > maxGap * HOUR && now - lf.ts < 10 * HOUR) add(70, 'warn', '🍼', `Son beslenme kaydı ${fmtDur(now - lf.ts)} önce`, `Kaydetmeyi unuttuysanız ekleyin. Bu yaşta beslenme arası ${maxGap} saati geçmemelidir; uyuyorsa nazikçe uyandırıp besleyebilirsiniz.`);
   if (wk && wk.n >= 3 && wk.feeds > 0) {
     if (wk.feeds < fn.feeds[0] - 0.5 && mo < 12) add(58, 'warn', '🍼', `Günlük beslenme ortalaması ${round1(wk.feeds)}`, `Bu yaş için beklenen aralık günde ${fn.feeds[0]}-${fn.feeds[1]} beslenme. ${fn.text}`, 'stats');
     const mostlyBottle = wk.bottleMl > 0 && recs('breast').filter((r) => r.ts > now - 7 * DAY).length < 5;
@@ -87,6 +89,7 @@ export function insights() {
   const vs = vaccineList().filter((v) => !v.opt);
   const od = vs.filter((v) => v.state === 'overdue');
   if (od.length) add(74, 'warn', '💉', `${od.length} aşı gecikmiş görünüyor`, `${od.slice(0, 3).map((v) => `${v.name} ${v.dose}`).join(', ')}. Yapıldıysa işaretleyin; yapılmadıysa aile hekiminizden randevu alın.`, 'hub/vaccines');
+  if (od.length) out[out.length - 1].btn = '<button class="btn sm soft" style="margin-top:8px" data-act="vacAllDone">✓ Hepsi zamanında yapıldı</button>';
   const soon = vs.filter((v) => v.state === 'soon');
   if (soon.length) add(54, 'brand', '💉', `Yaklaşan aşı: ${soon[0].name}`, `${soon.length > 1 ? `${soon.length} aşı · ` : ''}Planlanan tarih ${inDays(soon[0].due)}. Aşı günü bebek sağlıklı olmalı; ateş için doktorunuzun önerisini önceden sorun.`, 'hub/vaccines');
   const ck = nextCheckup();

@@ -10,6 +10,8 @@ Doğumdan okul öncesine kadar bebeğin beslenme, uyku, sağlık ve gelişimini 
 | **Sağlık** | T.C. Sağlık Bakanlığı aşı takvimi + özel aşılar, sağlam çocuk izlemleri ve randevular, WHO persentil eğrileri (kilo/boy/baş çevresi, prematüre düzeltmesi), takviye takibi, alerjiler, diş şeması, krem ve ürünler, acil rehber, yazdırılabilir doktor raporu |
 | **Beslenme** | Besin kataloğu, 3 gün kuralı, alerjen tanıştırma durumu, yasaklı besinler, gıda güvenliği, yaşa ve alerjilere göre filtrelenen 28 tarif |
 | **Gelişim & uyku** | Gelişim basamakları, gelişim atakları, yaşa göre uyku planı ve kişisel uyku penceresi tahmini, uyku sesleri, oyun ve ebeveyn rehberi |
+| **Bugün akışı** | Uyanış, uykular, öğünler (kahvaltı/öğle/akşam), sıradaki beslenme, takviyeler, ilaçlar ve hatırlatıcılar tek zaman çizgisinde: olanlar ✓, kaydı unutulanlar “oldu mu?” (tek dokunuşla onay, “tahmini” olarak işaretlenir), sıradakiler plan olarak. Günlük rutin (uyanış/öğün/yatış saatleri) kayıt girilmeyen anları tamamlar; unutulan uyku sayacı fark edilir |
+| **Bir sıkıntı var mı?** | Ana ekranda tek bakışta cevap; eksik kayıtları sorun saymaz (bez/beslenme uyarıları yalnızca düzenli kayıt girilen günlerde ve soru biçiminde) |
 | **Uyku tahmini** | Bebeğin son günlerdeki kendi düzeninden (uyanıklık aralıkları, uyku süreleri, yatış ve uyanış saatleri) öğrenip yaş normlarıyla harmanlar; günün kalan uykularını, yatış saatini ve uyanma saatini tahmin eder, kısa/kaçan uykuya göre planı günceller |
 | **Analiz** | 7/14/30 günlük grafikler, yaş normlarıyla karşılaştırma |
 | **Asistan** | Cihazda çalışan kural tabanlı analiz motoru + isteğe bağlı Claude destekli sohbet (pediatri, çocuk gelişimi, diyetisyen ve gıda güvenliği bakışıyla, bebeğin verilerine göre) |

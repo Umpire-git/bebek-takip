@@ -11,6 +11,7 @@ const rerender = () => document.dispatchEvent(new Event('rerender'));
 const msgs = () => db.chat.filter((m) => m.babyId === db.activeId);
 
 on('aiTab', (d) => { tab = d.v; rerender(); });
+on('aiInsights', () => { tab = 'ins'; if (location.hash === '#/ai') rerender(); else location.hash = '#/ai'; });
 on('askAi', (d) => { pending = d.q; tab = 'chat'; document.querySelectorAll('.scrim').forEach((s) => s.remove()); if (location.hash === '#/ai') rerender(); else location.hash = '#/ai'; });
 on('aiQuick', (d) => send(d.q));
 on('aiClear', () => { if (confirm('Sohbet geçmişi silinsin mi?')) { db.chat = db.chat.filter((m) => m.babyId !== db.activeId); save(); } });

@@ -385,3 +385,23 @@ body { background: radial-gradient(1200px 420px at 50% -180px, color-mix(in srgb
 #nav button.on svg { stroke-width: 2.3; }
 .insight { border-left: 0; position: relative; padding-left: 16px; }
 .insight::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 4px; border-radius: 4px; background: var(--c); }
+
+/* v1.2 — Bugün akışı: olanlar, kaydedilmeyenler, sıradakiler */
+.okcard { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: var(--r); background: color-mix(in srgb, var(--ok, #2e9e6b) 12%, var(--surface)); box-shadow: var(--shadow); }
+.okcard .ic { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--ok, #2e9e6b); color: #fff; font-weight: 800; flex: none; }
+.okcard .t { font-weight: 700; }
+.okcard .s { font-size: 13px; color: var(--ink2); }
+.okcard .lnk, .lnk { font-size: 13px; font-weight: 700; color: var(--brand); white-space: nowrap; }
+.flow .f.st-done { opacity: .62; }
+.flow .f.st-done .tm small { color: var(--ok, #2e9e6b); font-weight: 800; }
+.flow .f.st-miss { background: color-mix(in srgb, var(--warn, #d99a1e) 9%, transparent); }
+.flow .f.st-miss .tm small { color: var(--warn, #d99a1e); }
+.flow .f.st-late .tm, .flow .f.st-late .tm small { color: var(--bad); }
+.flow .f.st-now .tm small { color: var(--c); font-weight: 800; }
+.flow .f.nx { box-shadow: inset 3px 0 0 var(--c); }
+.flow .f .btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.flow .f .go.alt { color: var(--ink2); background: var(--surface2); }
+.flow .f.more { color: var(--ink3); font-size: 13px; }
+.flow .nowline { position: relative; height: 22px; display: flex; align-items: center; padding: 0 14px; }
+.flow .nowline::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1.5px dashed color-mix(in srgb, var(--bad) 55%, transparent); }
+.flow .nowline span { position: relative; background: var(--surface); color: var(--bad); font-size: 11px; font-weight: 800; padding: 0 8px 0 0; letter-spacing: .02em; }

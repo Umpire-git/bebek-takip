@@ -39,6 +39,14 @@ export function growth() {
 // ---------- Aşılar ----------
 let vacTab = 'main';
 on('vacTab', (d) => { vacTab = d.v; rerender(); });
+// Uygulamaya sonradan geçenler için: geçmiş aşıları tek dokunuşla planlanan tarihlerinde yapıldı say
+on('vacAllDone', () => {
+  const od = vaccineList().filter((v) => !v.opt && v.state === 'overdue'); if (!od.length) return;
+  if (!confirm(`${od.length} aşı planlanan tarihlerinde yapıldı olarak işaretlensin mi? (Tarihleri sonra düzeltebilirsiniz)`)) return;
+  const done = per('vaccines');
+  od.forEach((v) => { done[v.id] = { ...(done[v.id] || {}), date: dayKey(v.due), est: true }; });
+  save(); toast(`${od.length} aşı işaretlendi ✓`);
+});
 on('vac', (d) => {
   const v = vaccineList().find((x) => x.id === d.id), store = per('vaccines'), cur = store[d.id] || {};
   openForm({
@@ -62,6 +70,7 @@ export function vaccines() {
   const badge = (v) => v.state === 'done' ? `<span class="badge c-ok">${fmtDate(new Date(v.done.date).getTime(), false)}</span>` : v.state === 'overdue' ? '<span class="badge c-bad">gecikti</span>' : v.state === 'soon' ? `<span class="badge c-warn">${inDays(v.due)}</span>` : `<span class="r">${fmtDate(v.due)}</span>`;
   return `${head('Aşı Takvimi', vacTab === 'opt' ? '<button class="btn sm" data-act="vacAdd">＋ Ekle</button>' : '')}
   <div class="card stack-sm"><div class="row between"><span class="b">Ulusal takvim</span><span class="muted small">${done}/${main.length} tamamlandı</span></div><div class="progress c-ok"><i style="width:${(done / main.length) * 100}%"></i></div></div>
+  ${main.some((v) => v.state === 'overdue') ? `<div class="card row" style="margin-top:10px"><span class="grow small">Uygulamaya yeni geçtiyseniz geçmiş aşılar “gecikti” görünür.</span><button class="btn sm soft" data-act="vacAllDone">✓ Hepsi yapıldı</button></div>` : ''}
   <div style="margin:14px 0">${seg('vacTab', [['main', 'Ulusal takvim'], ['opt', 'İsteğe bağlı / özel']], vacTab)}</div>
   ${[...groups].map(([k, vs]) => `${sec(k, `<span class="tiny muted">${vs[0].custom ? '' : fmtDate(vs[0].m === 0 ? b0 : addMonths(b0, vs[0].m))}</span>`)}<div class="list">${vs.map((v) => `<button class="item" data-act="vac" data-id="${v.id}"><span class="check ${v.state === 'done' ? 'on' : ''}">✓</span><span class="grow"><div class="t">${esc(v.name)}</div><div class="s">${esc(v.dose)}${v.done?.note ? ' · ' + esc(v.done.note) : ''}</div></span>${badge(v)}</button>`).join('')}</div>`).join('')}
   <p class="disc">T.C. Sağlık Bakanlığı çocukluk dönemi aşı takvimi esas alınmıştır. Takvim güncellenebilir; kesin tarihler için aile hekiminize danışın. Aşı sonrası 38,5°C üzeri ateş, durdurulamayan ağlama veya yaygın döküntüde doktora başvurun.</p>`;

@@ -1,7 +1,8 @@
 // Bugün: uyku tahmini, "sırada ne var" akışı, tek dokunuşla kayıt, öneriler ve günün özeti
 import { baby, per, recs, last } from '../store.js';
 import { age, dayStats, suppToday, vaccinesDue, nextCheckup, leapInfo, medWindow } from '../calc.js';
-import { predictSleep, predictFeed, CONF } from '../predict.js';
+import { predictSleep, predictFeed, CONF, routine } from '../predict.js';
+import { dayFlow, ahead } from '../routine.js';
 import { insights } from '../insights.js';
 import { recRow } from '../entry.js';
 import { sec, insightHTML, empty } from '../ui.js';
@@ -36,14 +37,15 @@ function hero(ps) {
     return `<div class="hero asleep"><div class="top-row"><div class="grow"><div class="lbl">Uyuyor</div><div class="big"><span data-since="${ps.since}" data-fmt="dur">${fmtDur(now - ps.since)}</span></div><div class="hint">Uyudu: ${fmtTime(ps.since)}</div></div>
       ${ring((now - ps.since) / total, null, left > 2 * MIN ? `<b>${fmtTime(n.at)}</b>uyanış` : '<b>☀️</b>her an')}</div>
       <div class="predict">${icon('sun')}<div>${left > 2 * MIN ? `Tahmini uyanış <b>≈ ${fmtTime(n.at)}</b> · ${fmtDur(left)} sonra` : 'Olağan süresini doldurdu, <b>her an uyanabilir</b>'}${confDots(n.conf)}${nx ? `<br><span style="opacity:.85">Sonra: ${napName(nx)} ≈ ${fmtTime(nx.start)}</span>` : ''}</div></div>
-      <div class="actions"><button class="hbtn" data-act="sleepToggle">☀️ Uyandı</button><button class="hbtn alt" data-act="sleepEditStart">Düzenle</button></div></div>`;
+      ${ps.forgot ? `<div class="predict">${icon('alert')}<div><b>Sayaç açık mı kaldı?</b> Uyku olağandan çok uzun sürüyor. Uyandıysa saatini onaylayın.</div></div>` : ''}
+      <div class="actions">${ps.forgot ? `<button class="hbtn" data-act="forgotWake" data-at="${ps.forgot.at}">~${fmtTime(ps.forgot.at)}’de uyandı</button><button class="hbtn alt" data-act="sleepToggle">Şimdi</button>` : '<button class="hbtn" data-act="sleepToggle">☀️ Uyandı</button>'}<button class="hbtn alt" data-act="sleepEditStart">Düzenle</button></div></div>`;
   }
   const span = Math.max(1, n.to - ps.since), awake = now - ps.since;
   const st = ps.state, mins = Math.round((n.at - now) / MIN);
   const mid = st === 'late' ? '<b>Geç</b>kaldı' : st === 'now' ? '<b>Şimdi</b>ideal' : `<b>${mins >= 60 ? `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')}` : mins + ' dk'}</b>kaldı`;
   const title = { early: `${napName(n)} <b>≈ ${fmtTime(n.at)}</b>`, soon: `${napName(n)} yaklaşıyor · <b>${fmtTime(n.at)}</b>`, now: `<b>Uyku penceresi açık</b> · ${fmtTime(n.from)}–${fmtTime(n.to)}`, late: `<b>Uyku zamanı geçti</b> · ideal ${fmtTime(n.from)}–${fmtTime(n.to)}` }[st];
   const sub = { early: `Pencere ${fmtTime(n.from)}–${fmtTime(n.to)}${n.dur ? ` · ~${fmtDur(n.dur * MIN)} uyur` : ''}`, soon: 'Ortamı loşlaştırın, sakin bir geçiş başlatın', now: 'Uyku işaretleri: esneme, göz ovuşturma, dalgın bakış', late: 'Aşırı yorulmuş olabilir; uyarıları azaltıp hemen yatırın' }[st];
-  return `<div class="hero s-${st}"><div class="top-row"><div class="grow"><div class="lbl">Uyanık</div><div class="big"><span data-since="${ps.since}" data-fmt="dur">${fmtDur(awake)}</span></div><div class="hint">Son uyanış: ${fmtTime(ps.since)}</div></div>
+  return `<div class="hero s-${st}"><div class="top-row"><div class="grow"><div class="lbl">Uyanık</div><div class="big"><span data-since="${ps.since}" data-fmt="dur">${fmtDur(awake)}</span></div><div class="hint">${ps.assumed.length || ps.assumedWake ? `~${fmtTime(ps.since)}’den beri · tahmini` : `Son uyanış: ${fmtTime(ps.since)}`}</div></div>
     ${ring(awake / span, [(n.from - ps.since) / span, 1], mid)}</div>
     <div class="predict">${icon('moon')}<div>${title}${confDots(n.conf)}<br><span style="opacity:.85">${sub}</span></div></div>
     <div class="actions"><button class="hbtn" data-act="sleepToggle">🌙 Uyudu</button><button class="hbtn alt" data-act="go" data-to="hub/sleep">Uyku planı</button></div></div>`;
@@ -61,18 +63,30 @@ export function planStrip(ps) {
     <p class="tiny muted" style="margin-top:8px">${learned ? `Kendi düzeni: uyanış ~${hm(m.wakeClock)} · ${m.typicalN} gündüz uykusu · yatış ~${hm(m.bedClock)}` : 'Taralı alanlar tahmindir; kayıt arttıkça bebeğinizin kendi düzenine göre keskinleşir.'}</p>`;
 }
 
+// "Bugün" akışı: olanlar ✓, kaydedilmeyenler "oldu mu?", sıradakiler plan olarak
 function flow(ps) {
-  const now = Date.now(), items = [];
-  const push = (at, c, ic, t, s, btn, due = false) => items.push({ at, html: `<div class="f c-${c} ${due ? 'due' : ''}"><span class="tm">${at ? fmtTime(at) : '•'}<small>${at ? (at - now > MIN ? fmtDur(at - now) : due ? 'gecikti' : 'şimdi') : 'bugün'}</small></span><span class="tile sm">${icon(ic)}</span><span class="grow"><div class="t">${t}</div><div class="s">${s}</div></span>${btn || ''}</div>` });
-  if (!ps.empty && !ps.asleep) ps.plan.filter((p) => !p.done && p.kind !== 'wake').slice(0, 3).forEach((p, i) => push(p.start, 'sleep', 'moon', napName(p), p.back ? 'Loş ışık, az uyaran; sakince yeniden uyutun' : p.kind === 'night' ? `Yatış rutinine ${fmtTime(p.start - 30 * MIN)} gibi başlayın` : `~${fmtDur((p.end - p.start))} · uyanıklık ${fmtDur(p.ww * MIN)}`, i === 0 ? '<button class="go" data-act="sleepToggle">Uyudu</button>' : '', i === 0 && ps.state === 'late'));
-  if (ps.asleep) ps.plan.filter((p) => !p.done && !p.live).slice(0, 2).forEach((p) => push(p.start, 'sleep', 'moon', napName(p), p.kind === 'night' ? 'Tahmini yatış' : `~${fmtDur(p.end - p.start)}`));
-  const pf = predictFeed();
-  if (pf) { const lf = last(['breast', 'bottle']); push(pf.at, 'feed', lf.type === 'bottle' ? 'bottle' : 'nurse', 'Beslenme', `Son: ${fmtTime(pf.last)} · alışılmış aralık ~${fmtDur(pf.gap * MIN)}`, `<button class="go" data-act="${lf.type === 'bottle' ? 'rec' : 'breastMenu'}" data-type="bottle">Başla</button>`, pf.due && now - pf.at > 20 * MIN); }
-  suppToday().filter((s) => s.given < (s.perDay || 1)).forEach((s) => push(null, 'care', 'drop', esc(s.name), esc(s.dose || 'Bugün verilmedi'), `<button class="go" data-act="suppGive" data-name="${esc(s.name)}" data-dose="${esc(s.dose || '')}">Verildi</button>`));
-  medWindow().filter((m) => m.nextAt > now - 2 * HOUR).forEach((m) => push(m.nextAt, 'health', 'pill', esc(m.name), m.nextAt > now ? 'Bu saatten önce tekrar verilmemeli' : 'Doz aralığı doldu; gerekiyorsa verilebilir'));
+  const now = Date.now(), items = dayFlow(ps);
   if (!items.length) return '';
-  items.sort((a, b) => (a.at || now + 1) - (b.at || now + 1));
-  return `${sec('Sırada ne var?', '<button data-act="go" data-to="hub/sleep">Uyku planı ›</button>')}<div class="list flow">${items.slice(0, 5).map((x) => x.html).join('')}</div>`;
+  // Geçmiş: tamamlananların son 3'ü + kaydedilmeyenlerin hepsi (kronolojik); sonra "şimdi" çizgisi ve sıradakiler
+  const isPast = (x) => (x.st === 'done' || x.st === 'miss') && (x.at == null || x.at <= now);
+  const pastAll = items.filter(isPast), rest = items.filter((x) => !isPast(x));
+  const done = pastAll.filter((x) => x.st === 'done'), keep = new Set(done.slice(-3));
+  const past = done, shownPast = pastAll.filter((x) => x.st === 'miss' || keep.has(x));
+  const row = (x) => `<div class="f c-${x.c} st-${x.st}${x.next ? ' nx' : ''}" ${x.act || ''}><span class="tm">${x.at ? fmtTime(x.at) : '•'}<small>${x.st === 'done' ? '✓' : x.st === 'miss' ? 'kayıt yok' : x.st === 'now' ? 'şimdi' : x.at && x.at - now > MIN ? fmtDur(x.at - now) : x.at ? (x.st === 'late' ? 'gecikti' : 'şimdi') : 'bugün'}</small></span><span class="tile sm">${icon(x.ic)}</span><span class="grow"><div class="t">${x.t}</div><div class="s">${x.s}</div>${x.btn && x.st === 'miss' ? `<div class="btns">${x.btn}</div>` : ''}</span>${x.btn && x.st !== 'miss' ? x.btn : ''}</div>`;
+  return `${sec('Bugün', '<button data-act="remAdd">＋ Hatırlatıcı</button>')}<div class="list flow">
+    ${past.length > keep.size ? `<button class="f more" data-act="go" data-to="log"><span class="tm">…</span><span class="grow s">${past.length - keep.size} tamamlanan adım daha</span></button>` : ''}
+    ${shownPast.map(row).join('')}${rest.length ? '<div class="nowline"><span>Şimdi ' + fmtTime(now) + '</span></div>' : ''}${rest.slice(0, 8).map(row).join('')}</div>`;
+}
+
+// "Bir sıkıntı var mı?" — tek bakışta cevap
+function concern(list) {
+  const prob = list.filter((x) => (x.c === 'bad' || x.c === 'warn') && x.pri >= 40 && !(x.go === 'hub/sleep' && x.c !== 'bad'));
+  if (!prob.length) {
+    const d = dayStats(Date.now());
+    const bits = [d.solidN && `${d.solidN} öğün`, d.feeds && `${d.feeds} süt beslenmesi`, d.sleepMs && `${round1(d.sleepMs / HOUR)} sa uyku`, d.diapers && `${d.diapers} bez`].filter(Boolean);
+    return `<div class="okcard"><span class="ic">✓</span><div class="grow"><div class="t">Bir sıkıntı görünmüyor</div><div class="s">${bits.length ? `Bugün: ${bits.join(' · ')}` : 'Kayıtlara göre her şey yolunda'}</div></div><button class="lnk" data-act="aiInsights">Analiz ›</button></div>`;
+  }
+  return `<div class="stack-sm">${prob.slice(0, 2).map(insightHTML).join('')}${prob.length > 2 ? `<button class="lnk" style="padding:4px 2px" data-act="aiInsights">+${prob.length - 2} konu daha ›</button>` : ''}</div>`;
 }
 
 function timersHTML() {
@@ -102,13 +116,10 @@ const QUICK = [['breastMenu', 'nurse', 'Emzir', 'feed'], ['rec:bottle', 'bottle'
 const quick = () => `<div class="quick">${QUICK.map(([act, i, l, c]) => { const [a, type] = act.split(':'); return `<button class="c-${c}" data-act="${a}" ${type ? `data-type="${type}"` : ''}><span class="tile">${icon(i)}</span>${l}</button>`; }).join('')}</div>`;
 
 function upcoming() {
-  const items = [];
-  vaccinesDue().slice(0, 2).forEach((v) => items.push(`<button class="item c-${v.state === 'overdue' ? 'bad' : 'care'}" data-act="go" data-to="hub/vaccines"><span class="tile sm">💉</span><span class="grow"><div class="t">${esc(v.name)}</div><div class="s">${esc(v.dose)}</div></span><span class="badge">${inDays(v.due)}</span></button>`));
-  const ck = nextCheckup();
-  if (ck.upcoming) items.push(`<button class="item c-health" data-act="go" data-to="hub/visits"><span class="tile sm">🩺</span><span class="grow"><div class="t">${esc(ck.upcoming.title || 'Doktor randevusu')}</div><div class="s">${fmtDate(ck.upcoming.ts)}${ck.upcoming.time ? ' · ' + esc(ck.upcoming.time) : ''}</div></span><span class="badge">${inDays(ck.upcoming.ts)}</span></button>`);
+  const items = ahead().map((x) => `<button class="item c-${x.c}" ${x.rem ? `data-act="remEdit" data-id="${x.rem}"` : `data-act="go" data-to="${x.go}"`}><span class="tile sm">${x.i}</span><span class="grow"><div class="t">${esc(x.t)}</div><div class="s">${esc(x.s || '')}</div></span><span class="badge">${x.when}</span></button>`);
   const lp = leapInfo();
   if (lp.current) items.push(`<button class="item c-play" data-act="go" data-to="hub/leaps"><span class="tile sm">⚡</span><span class="grow"><div class="t">Gelişim atağı: ${esc(lp.current.name)}</div><div class="s ell">${esc(lp.current.signs)}</div></span></button>`);
-  return items.length ? `${sec('Yaklaşanlar')}<div class="list">${items.join('')}</div>` : '';
+  return items.length ? `${sec('Önümüzdeki günler')}<div class="list">${items.join('')}</div>` : '';
 }
 
 function todayStats() {
@@ -122,15 +133,20 @@ function todayStats() {
 }
 
 export function render() {
-  const ins = insights().slice(0, 3), rs = recs().slice(0, 5), ps = predictSleep();
+  const all = insights(), rs = recs().slice(0, 5), ps = predictSleep();
+  const tips = all.filter((x) => !(x.c === 'bad' || x.c === 'warn')).slice(0, 2);
+  const R = routine();
   return `${babyHeader()}
-  <div class="cols"><div class="stack">${hero(ps)}${timersHTML()}${shortcuts()}${quick()}
-    ${ps.empty ? '' : `<div class="card"><div class="b" style="margin-bottom:10px">Bugünün uyku haritası</div>${planStrip(ps)}${ps.basis[0] && !/öğrenildi/.test(ps.basis[0]) ? `<p class="small" style="margin-top:6px">💡 ${esc(ps.basis[0])}</p>` : ''}</div>`}</div>
-  <div>${flow(ps)}
-  ${sec('Akıllı öneriler', '<button data-act="go" data-to="ai">Asistana sor ›</button>')}<div class="stack-sm">${ins.map(insightHTML).join('')}</div>
+  <div class="cols"><div class="stack">${hero(ps)}${timersHTML()}
+    ${quick()}${shortcuts()}
+    <div>${sec('Bir sıkıntı var mı?')}${concern(all)}</div>
+    <div>${flow(ps)}</div></div>
+  <div>${!R.wake ? `<button class="card row" style="width:100%;text-align:left;margin-top:14px" data-act="routineEdit"><span class="tile c-brand">${icon('clock')}</span><span class="grow"><div class="b">Günlük rutini girin</div><div class="small muted">Uyanış, öğün ve yatış saatleri. Kayıt girmeyi unuttuğunuzda günü buna göre tamamlarım.</div></span>›</button>` : ''}
   ${upcoming()}
+  ${ps.empty ? '' : `${sec('Uyku haritası', '<button data-act="go" data-to="hub/sleep">Uyku planı ›</button>')}<div class="card">${planStrip(ps)}${ps.basis[0] && !/öğrenildi/.test(ps.basis[0]) ? `<p class="small" style="margin-top:6px">💡 ${esc(ps.basis[0])}</p>` : ''}</div>`}
+  ${tips.length ? `${sec('Öneriler', '<button data-act="go" data-to="ai">Asistana sor ›</button>')}<div class="stack-sm">${tips.map(insightHTML).join('')}</div>` : ''}
   ${sec('Bugünün özeti', '<button data-act="go" data-to="stats">Analiz ›</button>')}${todayStats()}
   ${sec('Son kayıtlar', '<button data-act="go" data-to="log">Tümü ›</button>')}
   ${rs.length ? `<div class="list">${rs.map((r) => recRow(r, true)).join('')}</div>` : `<div class="card">${empty('🍼', 'Henüz kayıt yok. Yukarıdaki düğmelerle ilk kaydı ekleyin.')}</div>`}</div></div>
-  <p class="disc">Tahminler kayıtlarınıza ve yaş ortalamalarına dayanır; bebeğinizin işaretleri her zaman önceliklidir. Pıtır tıbbi tavsiye yerine geçmez.</p>`;
+  <p class="disc">Tahminler kayıtlarınıza, rutininize ve yaş ortalamalarına dayanır; “tahmini” işaretli kayıtlar sizin onayınızla eklenmiştir. Pıtır tıbbi tavsiye yerine geçmez.</p>`;
 }

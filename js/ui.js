@@ -46,6 +46,7 @@ function fieldHTML(f, v, sugs) {
   const lab = `<span>${esc(f.l)}${f.req ? ' *' : ''}</span>`;
   switch (f.t) {
     case 'dt': return `<label class="field">${lab}<input class="inp" type="datetime-local" data-k="${f.k}" value="${val ? toLocalInput(val) : ''}"></label>`;
+    case 'time': return `<label class="field">${lab}<input class="inp" type="time" data-k="${f.k}" value="${esc(val)}"></label>`;
     case 'date': return `<label class="field">${lab}<input class="inp" type="date" data-k="${f.k}" value="${esc(val)}"></label>`;
     case 'num': return `<div class="field">${lab}<div class="inp-u"><input class="inp" type="number" inputmode="decimal" step="${f.step || 1}" data-k="${f.k}" value="${esc(val)}" placeholder="${esc(f.ph || '')}"><em>${esc(f.unit || '')}</em></div>
       ${f.quick ? `<div class="chips" style="margin-top:8px">${f.quick.map((q) => `<button type="button" class="chip" data-act="setVal" data-k="${f.k}" data-v="${q}">${q}</button>`).join('')}</div>` : ''}</div>`;
@@ -128,7 +129,7 @@ export const seg = (act, opts, cur) => `<div class="seg">${opts.map(([v, l]) => 
 export const empty = (emoji, text) => `<div class="empty"><span class="e">${emoji}</span>${text}</div>`;
 export const sec = (title, btn = '') => `<div class="sec"><h3>${esc(title)}</h3>${btn}</div>`;
 export const backBtn = (to = 'hub', label = 'Bebeğim') => `<a class="back no-print" href="#/${to}">‹ ${esc(label)}</a>`;
-export const insightHTML = (x) => `<div class="insight c-${x.c}" ${x.go ? `data-act="go" data-to="${x.go}" style="cursor:pointer"` : ''}><span class="ic">${x.i}</span><div class="grow"><div class="t">${esc(x.t)}</div><div class="s">${esc(x.s)}</div></div></div>`;
+export const insightHTML = (x) => `<div class="insight c-${x.c}" ${x.go ? `data-act="go" data-to="${x.go}" style="cursor:pointer"` : ''}><span class="ic">${x.i}</span><div class="grow"><div class="t">${esc(x.t)}</div><div class="s">${esc(x.s)}</div>${x.btn || ''}</div></div>`;
 
 // --- Grafikler (SVG) ---
 // Yığılmış çubuk grafik. data: [{label, parts:[{v, color}]}], band: [min,max] hedef aralığı

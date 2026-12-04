@@ -4,6 +4,7 @@ import { age } from '../calc.js';
 import { on, openForm, toast, seg, sec } from '../ui.js';
 import { MODELS, hasKey } from '../ai.js';
 import { esc, dayKey, fmtDate } from '../util.js';
+import '../routine.js';
 
 const BABY_FIELDS = [
   { k: 'name', l: 'Ad', t: 'text', req: true }, { k: 'birth', l: 'Doğum tarihi', t: 'date', req: true },
@@ -22,8 +23,8 @@ on('babyDel', () => {
   if (!confirm(`${b.name} ve tüm kayıtları kalıcı olarak silinsin mi?`)) return;
   db.babies = db.babies.filter((x) => x.id !== b.id);
   db.records = db.records.filter((r) => r.babyId !== b.id);
-  ['visits', 'supps', 'allergies', 'products', 'chat'].forEach((k) => { db[k] = db[k].filter((x) => x.babyId !== b.id); });
-  ['vaccines', 'teeth', 'milestones', 'timers'].forEach((k) => delete db[k][b.id]);
+  ['visits', 'supps', 'allergies', 'products', 'reminders', 'chat'].forEach((k) => { db[k] = db[k].filter((x) => x.babyId !== b.id); });
+  ['vaccines', 'teeth', 'milestones', 'timers', 'routine', 'flags'].forEach((k) => delete db[k][b.id]);
   db.activeId = db.babies[0]?.id || null; save();
 });
 on('theme', (d) => { db.settings.theme = d.v; save(); });
@@ -52,6 +53,9 @@ export function render() {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   return `<a class="back" href="#/home">‹ Bugün</a><h1 style="margin-bottom:14px">Ayarlar</h1>
   <div class="card row"><span class="avatar">${b.gender === 'F' ? '👧' : '👦'}</span><div class="grow"><div class="b">${esc(b.name)}</div><div class="small muted">${fmtDate(birthTs())} · ${age().text}</div></div><button class="btn sm soft" data-act="babyEdit">Düzenle</button></div>
+  ${sec('Günlük düzen')}<div class="list">
+    <button class="item" data-act="routineEdit"><span class="tile sm c-sleep">🕒</span><span class="grow"><div class="t">Günlük rutin</div><div class="s">${(() => { const R = (db.routine || {})[b.id] || {}; return R.wake ? `Uyanış ${R.wake} · Yatış ${R.bed || '–'} · Öğünler ${[R.breakfast, R.lunch, R.dinner].filter(Boolean).join(', ')}` : 'Henüz girilmedi'; })()}</div></span>›</button>
+    <button class="item" data-act="remAdd"><span class="tile sm c-brand">🔔</span><span class="grow"><div class="t">Hatırlatıcı ekle</div><div class="s">${db.reminders.filter((r) => r.babyId === b.id).length} hatırlatıcı · Bugün akışında görünür</div></span>›</button></div>
   ${sec('Bebekler', '<button data-act="babyAdd">＋ Bebek ekle</button>')}<div class="list">${db.babies.map((x) => `<button class="item" data-act="babySwitch" data-id="${x.id}"><span class="check ${x.id === b.id ? 'on' : ''}">✓</span><span class="grow t">${esc(x.name)}</span></button>`).join('')}</div>
   ${sec('Görünüm')}${seg('theme', [['auto', 'Otomatik'], ['light', 'Açık'], ['dark', 'Koyu']], s.theme)}
   ${sec('Yapay zekâ asistanı')}<button class="card row" style="width:100%;text-align:left" data-act="aiSettings"><span class="tile c-brand">✨</span><span class="grow"><div class="b">${hasKey() ? 'Claude bağlı' : 'Yerleşik analiz modu'}</div><div class="small muted">${hasKey() ? esc(MODELS.find((m) => m[0] === s.model)?.[1] || s.model) : 'Serbest sohbet için API anahtarı ekleyin'}</div></span>›</button>
